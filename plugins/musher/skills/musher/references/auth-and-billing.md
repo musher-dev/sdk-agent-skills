@@ -46,9 +46,10 @@ organization's `id`.
   when the deployment first reaches `ACTIVE`, and covers only the hours it runs. A refused deploy creates nothing,
   and a deployment that fails before it first runs is never billed.
 - **Storage** is billed while a volume exists, including while the deployment is suspended.
-- **When the balance reaches zero**, Musher suspends the organization's `ACTIVE` and `DEGRADED` deployments and
-  refuses to deploy, redeploy, update, roll back or resume one with `402 payment-required`. Volumes and their data are
-  kept. Once funds are added, Musher resumes the deployments it suspended; one a person suspended stays suspended.
+- **When the balance reaches zero**, Musher suspends the organization's `ACTIVE` deployments, whatever their
+  `status.health`, and refuses to deploy, redeploy, update, roll back or resume one with `402 payment-required`.
+  Volumes and their data are kept. Once funds are added, Musher resumes the deployments it suspended, one at a time
+  and only as far as the new balance covers each one's runway; one a person suspended stays suspended.
 - **Estimates**, all anonymous:
   - `GET /v1/catalog/listings/{id}/cost-estimate` for a Catalog app: `hourlyRate`, `estimatedMonthlyRate`, and
     `rateStatus`: `FINAL` for a settled rate, `PLACEHOLDER` when a rate in it is a launch figure that may still
