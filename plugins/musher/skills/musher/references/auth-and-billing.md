@@ -36,13 +36,15 @@ organization's `id`.
 
 - **Usage is prepaid.** A new organization starts with no balance. Musher may grant promotional credits, which
   are spent first.
-- **A deploy the balance can't cover is refused with `402 payment-required`, and nothing is created.** Only an Owner
-  or Admin can add funds, in the Console: open the organization selector, then **Organization settings → Overview →
-  Add funds**. The dialog states the minimum top-up, and payment is by card. Auto-recharge can be turned on in the
-  same dialog. An agent can't pay.
-- **Compute** is billed per hour per replica. Billing starts when the deployment first reaches `ACTIVE`, and covers
-  only the hours it runs. A refused deploy creates nothing, and a deployment that fails before it first runs is never
-  billed.
+- **A deploy the balance can't cover is refused with `402 payment-required`, and nothing is created.** The balance
+  has to keep the deployment running for a runway, and a new deployment's volumes for a storage runway. The problem
+  quotes the amounts in `requiredMinor`, `availableMinor`, `currency` and `hourlyCostMinor`: report those, never a
+  figure of your own. Only an Owner or Admin can add funds, in the Console: open the organization selector, then
+  **Organization settings → Overview → Add funds**. The dialog states the minimum top-up, and payment is by card.
+  Auto-recharge can be turned on in the same dialog. An agent can't pay.
+- **Compute** is billed per replica, hourly and in whole hours: part of an hour is charged as an hour. Billing starts
+  when the deployment first reaches `ACTIVE`, and covers only the hours it runs. A refused deploy creates nothing,
+  and a deployment that fails before it first runs is never billed.
 - **Storage** is billed while a volume exists, including while the deployment is suspended.
 - **When the balance reaches zero**, Musher suspends the organization's `ACTIVE` and `DEGRADED` deployments and
   refuses to deploy, redeploy, update, roll back or resume one with `402 payment-required`. Volumes and their data are
