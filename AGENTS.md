@@ -17,8 +17,8 @@ word of it literally, so an error here becomes their error, made confidently.
     release; state the behaviour, and write "in one run" for anything you saw once.
 
   Don't copy anything from memory or from another vendor's skill.
-- **No prices in the text.** Every rate is a launch rate (`rateStatus: PLACEHOLDER`). The skill tells the agent to
-  read the live figure.
+- **No prices in the text.** A rate changes in the platform's pricing contract, never here, so the skill tells the
+  agent to read the live figure and its `rateStatus`. `scripts/check_skill.py` fails on a dollar amount.
 - **Link only to public URLs.** The private platform repositories are background only.
 - **Keep SKILL.md short.** It stays under 500 lines, with the rules that always apply in the first screen. Detail goes
   in `references/`, one level deep, and SKILL.md names every reference file.
