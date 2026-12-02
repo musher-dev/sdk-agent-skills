@@ -34,11 +34,11 @@ word of it literally, so an error here becomes their error, made confidently.
 
 ## Known gaps the skill states, and removes once they're fixed
 
-None today. When the platform has a gap the skill must state, add a row here with where the skill says it and
-what removes it:
+When the platform has a gap the skill must state, add a row here with where the skill says it and what removes it:
 
 | Gap | Where the skill says it | Remove when |
 | --- | --- | --- |
+| Codebases, idle stop, invited viewers and viewer links are turned on per organization, so their tools may be missing from `tools/list` | `references/codebase.md` ("When the tools are missing"), `references/mcp.md` ("Toolsets") | They are on for every organization |
 
 ## Checks
 
@@ -47,7 +47,9 @@ what removes it:
 - `scripts/check_skill.py`: size, links, that the manifests agree, and that `version.txt`, `plugin.json` and the
   skill's `metadata.version` carry one version;
 - `scripts/check_mcp_tools.py`: that every MCP tool and toolset the skill names, and every tool the evals mock or
-  grade, is still on the server, read from the public tool reference at https://docs.musher.dev/agents/tools;
+  grade, is still on the server, read from the public tool reference at https://docs.musher.dev/agents/tools. Before a
+  server release, `--contract <platform-api>/contracts/mcp/tools.json` checks against the unreleased contract
+  instead; CI always reads the public reference;
 - the Agent Skills reference validator;
 - the skills CLI's own discovery;
 - actionlint and zizmor;

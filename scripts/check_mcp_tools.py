@@ -2,6 +2,7 @@
 """Check that every MCP tool and toolset the skill names still exists on Musher's MCP server.
 
     python3 scripts/check_mcp_tools.py
+    python3 scripts/check_mcp_tools.py --contract path/to/contracts/mcp/tools.json
 
 The source is the public tool reference, https://docs.musher.dev/agents/tools,
 which is built from the server's tool list: one page per toolset, one section
@@ -20,11 +21,17 @@ the same names, but CI can't read it.
   be a live tool, and every mock must have its description in `_tools.json`.
   A renamed tool would otherwise leave a case testing a tool that is gone.
 
-Standard library only. It needs network access to docs.musher.dev.
+With `--contract`, the names come from a copy of the server's contract instead
+(`tools[].name` and `toolsets[].slug`), so a change written against a server
+that isn't released yet can be checked before the public reference lists it.
+CI always reads the public reference.
+
+Standard library only. Without `--contract`, it needs network access to docs.musher.dev.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -58,6 +65,12 @@ def live() -> tuple[set[str], set[str]]:
     return toolsets, tools
 
 
+def from_contract(path: Path) -> tuple[set[str], set[str]]:
+    """The toolset slugs and tool names a copy of the server's contract (contracts/mcp/tools.json) lists."""
+    contract = json.loads(path.read_text(encoding="utf-8"))
+    return {toolset["slug"] for toolset in contract["toolsets"]}, {tool["name"] for tool in contract["tools"]}
+
+
 def eval_problems(tools: set[str]) -> list[str]:
     """Every tool the evals mock, describe or grade must be a live tool."""
     problems: list[str] = []
@@ -82,7 +95,10 @@ def eval_problems(tools: set[str]) -> list[str]:
 
 
 def main() -> int:
-    toolsets, tools = live()
+    parser = argparse.ArgumentParser(description="Check the MCP tool names the skill and its evals use.")
+    parser.add_argument("--contract", type=Path, help="read the names from this tools.json, not the public reference")
+    args = parser.parse_args()
+    toolsets, tools = from_contract(args.contract) if args.contract else live()
     if len(toolsets) < 10 or len(tools) < 100:
         print(f"check_mcp_tools: read {len(toolsets)} toolsets and {len(tools)} tools; has the reference changed?",
               file=sys.stderr)
