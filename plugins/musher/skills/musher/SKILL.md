@@ -4,13 +4,16 @@ description: >-
   Deploys and operates apps, containers and self-hosted AI tools on Musher
   (musher.dev): installs Catalog tools such as n8n, Open WebUI, LiteLLM,
   Langfuse, OpenClaw, Hermes Agent and Ollama, runs databases such as Postgres
-  and Qdrant, deploys a container image or a Dockerfile, writes and validates blueprints, and checks status,
-  logs, cost and failed deploys, through the musher CLI, the Musher HTTP API or
-  Musher's MCP tools.
+  and Qdrant, deploys a container image or a Dockerfile, writes and hosts a
+  small internal tool as a codebase behind sign-in and shares it with invited
+  viewers, writes and validates blueprints, and checks status, logs, cost and
+  failed deploys, through the musher CLI, the Musher HTTP API or Musher's MCP
+  tools.
   Use when the user mentions Musher, musher.dev, the musher CLI or a Musher
-  blueprint, or wants an always-on host for one of these tools or for their own
-  container. Not for running these tools locally or for using them, such as
-  writing n8n workflows.
+  blueprint, or wants an always-on host for one of these tools, for their own
+  container, or for a tool their agent builds on Musher. Not for running these
+  tools or writing code locally, or for using them, such as writing n8n
+  workflows.
 license: MIT
 compatibility: >-
   Works through Musher's MCP tools when the session has the server
@@ -46,8 +49,10 @@ same operations as tools.
    `UNHEALTHY`, means read the logs (`references/troubleshoot.md`).
 4. **Stay non-interactive.** Pass `--json --no-input` to the CLI. Send an `Idempotency-Key` header (a fresh UUID per
    intended action) with every API write, so a retry cannot create a second deployment.
-5. **You cannot pay, create keys, or invite people.** Those need a person in the Console. Say exactly what to click,
-   then wait.
+5. **You cannot pay, create keys, or add members to the organization.** Those need a person in the Console. Say
+   exactly what to click, then wait.
+6. **Never put application source in a component's `spec.workload.files` or in a `command:` heredoc.** They are for
+   configuration. Source you write goes in a codebase (`references/codebase.md`), or in an image the user builds.
 
 ## Pick the route
 
@@ -55,10 +60,11 @@ same operations as tools.
 | --- | --- | --- |
 | Anything below, when the session has Musher's MCP tools (`deploy_blueprint`, `get_deployment`, …) | The tools | `references/mcp.md` |
 | An app from the Catalog (n8n, Open WebUI, LiteLLM, OpenClaw, …) | API `deployments:cloneFromListing`; or, with the MCP tools, `clone_deployment_from_listing` | `references/catalog.md`, `references/mcp.md` |
+| A small tool or page you write yourself (a dashboard, a form, a small API), with the MCP tools | A codebase: `create_codebase` → `write_codebase_files` → `deploy_codebase` | `references/codebase.md` |
 | Their own image (`ghcr.io/…:tag`) | CLI `musher deploy --image`; or, with the MCP tools, `create_component` → `create_blueprint` → `deploy_blueprint`; or the API with a blueprint | `references/deploy-own-app.md`, `references/mcp.md` |
 | Their own repository or Dockerfile, built and deployed | CLI `musher init` + `musher deploy` | `references/deploy-own-app.md` |
 | A multi-service app, or a change to a Catalog app | A blueprint | `references/blueprints.md` |
-| Status, logs, restart, rollback, suspend | CLI or API | `references/operate.md` |
+| Status, logs, restart, rollback, suspend, idle stop | CLI or API; or the MCP tools | `references/operate.md` |
 | A deploy that failed or a `4xx` error | Read the problem document | `references/troubleshoot.md` |
 | Keys, organizations, balance, `402` | — | `references/auth-and-billing.md` |
 

@@ -16,6 +16,7 @@ prefix: Claude Code shows `mcp__musher__get_deployment` for a server added as `m
 - [What the server is](#what-the-server-is)
 - [Toolsets](#toolsets)
 - [Deploy a Catalog app, in order](#deploy-a-catalog-app-in-order)
+- [Write and run a codebase](#write-and-run-a-codebase)
 - [Deploy your own image, in order](#deploy-your-own-image-in-order)
 - [Read a validation answer](#read-a-validation-answer)
 - [Choose a compute profile that places](#choose-a-compute-profile-that-places)
@@ -56,17 +57,23 @@ Then wait for them. If they would rather use an API key, take the API route in S
 
 The server groups its tools into toolsets. Each tool names its own in `_meta` under `dev.musher/toolset`:
 
-`blueprints`, `builds`, `catalog`, `components`, `compute`, `connections`, `deployments`, `domains`, `endpoints`,
+`blueprints`, `builds`, `catalog`, `codebases`, `components`, `compute`, `connections`, `deployments`, `domains`, `endpoints`,
 `feedback`, `gateways`, `locations`, `logs`, `metrics`, `models`, `organization`, `reference`, `registry`,
 `replicas`, `schemas`, `shared-volumes`, `usage`, `variables`, `volumes`.
 
 - Only the deploy journey's entry points load up front, such as `list_organizations`, `search_catalog_listings`,
-  `get_deploy_readiness`, `create_component`, `create_blueprint`, `deploy_blueprint` and `get_deployment`.
+  `get_deploy_readiness`, `create_component`, `create_blueprint`, `deploy_blueprint`, `create_codebase`,
+  `write_codebase_files`, `deploy_codebase` and `get_deployment`.
 - A client with tool search finds the rest. **Search for a tool, by what it does or by its toolset, before you
   conclude it is missing.** `publish_component_version`, `update_deployment` and `list_deployment_log_entries`, for
   example, don't load up front.
 - A person sees only the tools their own role and the role they chose for the client both allow. A tool that is
   still missing after a search may be one their role withholds: say so, rather than working around it.
+- Some features are turned on for each organization separately, and their tools are listed only where they are on.
+  Codebases, idle stop, invited viewers and viewer links are among them. If `create_codebase`, `deploy_codebase`,
+  `set_deployment_idle_stop`, `invite_viewer` or `create_viewer_link` is missing after a search, tell the user the
+  organization isn't offered that yet. Don't imitate it with other tools (`codebase.md`, "When the tools are
+  missing").
 
 The public list of every tool, by toolset, is at https://docs.musher.dev/agents/tools.
 
@@ -89,6 +96,16 @@ The public list of every tool, by toolset, is at https://docs.musher.dev/agents/
 
 To change the app before it deploys, copy it into the organization's library with `clone_blueprint_from_listing`, and
 deploy the copy with `deploy_blueprint`.
+
+## Write and run a codebase
+
+For a tool or page you write yourself, don't build a component around it: write it to a codebase and run it with
+`deploy_codebase`, which needs no image, component or blueprint of yours. The order, the runtimes, the upload of a
+local folder, the price and the sharing are in `codebase.md`. In short: `create_codebase`, `write_codebase_files`,
+price `general.standard.small` (or the profile you pass) with `get_compute_profile_pricing` and wait for a yes,
+`deploy_codebase`, then poll `get_deployment`.
+
+Never put the source in a component's `spec.workload.files` or a `command:` heredoc (rule 6 in SKILL.md).
 
 ## Deploy your own image, in order
 
@@ -163,6 +180,9 @@ An exposure of `visibility: PUBLIC`, `access: RESTRICTED` puts Musher's sign-in 
   the deployment's readiness and the endpoint's `servingStatus`, and say that a person has to open it.
 - The endpoint admits `DEPLOYMENT_MANAGERS` by default. `set_endpoint_access_policy` widens it to
   `ORGANIZATION_MEMBERS`.
+- Someone outside the organization gets in only when the user asks: `invite_viewer` for a named person by email, or a
+  viewer link (`create_viewer_link`) that anyone holding it can open. A viewer link opens only an endpoint that
+  doesn't forward the viewer's identity. Never create a link unasked (`codebase.md`).
 - Many apps make the first person to sign in their administrator. Tell the user to open the app first.
 - Where sign-in is not enforced yet, such a deploy is refused with `VIEWER_ACCESS_NOT_ENFORCED` and nothing starts.
 
@@ -200,6 +220,8 @@ listing's `blueprintId` and `blueprintVersion`, and copy its conventions.
   errors from the label alone; read the line.
 - **`list_deployment_activity` kinds** look like `deployment.release_applied`. An unknown kind returns an empty page,
   not an error.
+- **An idle-stopped deployment** reads `SUSPENDED` with `status.desiredReason` `IDLE`. The next request wakes it:
+  don't resume or redeploy it (`operate.md`, "Idle stop").
 - **`status.allowedActions`** covers suspend, resume, retry, cancel and terminate only. Its silence about update,
   restart, redeploy and rollback says nothing.
 - **`search_catalog_listings`** matches a listing's title and tagline only. Search for the app's name, then browse

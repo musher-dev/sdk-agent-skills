@@ -1,0 +1,358 @@
+{
+  "tools": [
+    {
+      "name": "get_deployment",
+      "title": "Get a deployed app by id",
+      "description": "Get, check or inspect one deployed app by id: its spec, lifecycle phase, health, conditions, public addresses and allowedActions, the actions it accepts right now. The first read when the person asks about a specific app, and the one to poll after any deploy, update, restart, suspend or resume until the phase settles. When only the name is known use get_deployment_by_name; to find an app use list_deployments. For why it is unhealthy, follow with list_deployment_replicas, list_deployment_activity or list_deployment_log_entries.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get a deployed app by id",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_deployment_by_name",
+      "title": "Get a deployed app by its name",
+      "description": "Find, look up or resolve a deployed app by the name it was given in the organization, and return it as get_deployment does. Use it when the person names an app; the name must match exactly. For a partial name, use list_deployments with search.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get a deployed app by its name",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_deployment_activity",
+      "title": "List a deployed app's activity timeline",
+      "description": "List a deployed app's activity, history, events and audit timeline, newest first: every lifecycle change, rollout and failure, each attributed to the person who caused it or to \"Musher\" for automatic changes. The place to answer what happened to an app before reading its logs. Filter with event_kind (such as state.active or release.applied), or node for one component's history.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Opaque cursor token from a previous page's meta.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "event_kind": {
+            "description": "Filter to one or more event_kind values (e.g. state.active, release.applied).",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "node": {
+            "description": "Filter to the events of one Blueprint node, by its name. Events about the whole deployment are left out.",
+            "maxLength": 63,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "deployment_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List a deployed app's activity timeline",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_organizations",
+      "title": "List my organizations",
+      "description": "List the organizations (workspaces, teams) the caller belongs to, with the caller's membership in each, a page at a time. Start here: most other tools take an organization id from this list. An AI client, connected over OAuth or with an MCP key, sees only the one organization it was authorized in, and an API key only its own.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Pagination cursor from previous response",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List my organizations",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "redeploy_deployment",
+      "title": "Redeploy an app on its current configuration",
+      "description": "Redeploy, re-roll or re-place a deployed app on exactly the configuration it already runs: a fresh placement and start of its workloads, with nothing re-resolved. Give nodeNames to roll only those nodes; every other node keeps running. Replicas are replaced, so the app may briefly serve less while they start. Fails when something the configuration pins is no longer available, or when its blueprint revision is gone (use update_deployment then). To pick up changed parameters or variables use update_deployment; to restart without re-placing use restart_deployment. Returns at once while the rollout runs; poll get_deployment or list_deployment_replicas.",
+      "inputSchema": {
+        "$defs": {
+          "DeploymentRedeployRequest": {
+            "additionalProperties": false,
+            "description": "Body for ``POST /v1/deployments/{deployment_id}:redeploy`` — no spec change.",
+            "properties": {
+              "nodeNames": {
+                "description": "Roll only these nodes onto the replayed record; every other node keeps running untouched. Null rolls every node. A name the deployment does not run, or an EXTERNAL node, is refused with 422.",
+                "items": {
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "reason": {
+                "description": "Free-form rationale recorded in the timeline event, or null when none is supplied.",
+                "maxLength": 1024,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/DeploymentRedeployRequest"
+          },
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_id",
+          "body"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Redeploy an app on its current configuration",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "restart_deployment",
+      "title": "Restart a deployed app's replicas",
+      "description": "Restart, reboot or bounce a deployed app's replicas on the configuration they already run: every node's, or only those in nodeNames. Nothing is re-resolved, so changed parameters or variables are not picked up (use update_deployment for that). Restarting a JOB node runs it again. The app may serve less while replicas restart. Returns at once; poll get_deployment or list_deployment_replicas until it settles. To restart one replica only, use restart_replica.",
+      "inputSchema": {
+        "$defs": {
+          "DeploymentRestartReplicasRequest": {
+            "additionalProperties": false,
+            "description": "Body for ``POST /v1/deployments/{deployment_id}:restart``: replace every replica with a successor.",
+            "properties": {
+              "nodeNames": {
+                "description": "Restart only these nodes' replicas; every other node keeps running. Restarting a JOB node runs it again. Null restarts every node. A name the deployment does not run, or an EXTERNAL node, is refused with 422.",
+                "items": {
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "reason": {
+                "description": "Free-form rationale recorded in the timeline event, or null when none is supplied.",
+                "maxLength": 1024,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/DeploymentRestartReplicasRequest"
+          },
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_id",
+          "body"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Restart a deployed app's replicas",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "resume_deployment",
+      "title": "Resume a suspended app",
+      "description": "Resume, unpause or start again a SUSPENDED deployed app on the configuration it had when suspended. It moves to PROVISIONING, and compute billing starts again once it runs. Refused for an app with no configuration left to replay; update_deployment first. Poll get_deployment until it is ACTIVE.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Resume a suspended app",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_deployment_idle_stop",
+      "title": "Set whether an app stops when idle",
+      "description": "Stop an app nobody is using, and start it again on the next request: turn idle stop on or off for a deployed app, or change how many minutes without a request it waits (windowMinutes, 15 unless set, never under the minimum). While stopped it bills no compute and keeps its data, configuration and address; the first visitor waits a few seconds while it starts. Refused for an app that runs a worker, a scheduled job or a TCP or UDP endpoint, naming the node, since their work goes on without requests. Returns the whole setting: whether it is on, its window, whether the app is stopped or waking, and its wakes today. For an app that must stay stopped, use suspend_deployment instead.",
+      "inputSchema": {
+        "$defs": {
+          "SetDeploymentIdleStopRequest": {
+            "additionalProperties": false,
+            "description": "Body for ``:setIdleStop``: turn idle stop on or off, and optionally change its window.",
+            "properties": {
+              "enabled": {
+                "description": "True to stop the deployment after its window passes with no request, and wake it on the next request; false to keep it running.",
+                "type": "boolean"
+              },
+              "windowMinutes": {
+                "description": "How many minutes with no request before the deployment stops, at least the platform's minimum (5 by default). Omit it to keep the current window (15 minutes unless set).",
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "enabled"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/SetDeploymentIdleStopRequest"
+          },
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_id",
+          "body"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Set whether an app stops when idle",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

@@ -19,7 +19,9 @@ On an older Claude Code, run `/plugin marketplace add musher-dev/sdk-agent-skill
 
 ## What it contains
 
-- `skills/musher/`: the `musher` Agent Skill, which is instructions and references only. It runs no code of its own.
+- `skills/musher/`: the `musher` Agent Skill: instructions, references, and one standard-library script,
+  `scripts/codebase_upload.py`, that the agent may run to upload a local folder to a Musher codebase. Nothing runs
+  unless the agent runs it.
 - `.mcp.json`: Musher's remote MCP server, `https://mcp.musher.dev`, over Streamable HTTP.
 - `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json`: the manifests for Claude Code and Cursor.
 
@@ -35,6 +37,9 @@ On an older Claude Code, run `/plugin marketplace add musher-dev/sdk-agent-skill
   [api.musher.dev](https://api.musher.dev). It may also read the published schemas at
   [specifications.musher.dev](https://specifications.musher.dev), and the docs at
   [docs.musher.dev](https://docs.musher.dev).
+- **A local folder, when you ask for one to be uploaded:** `codebase_upload.py` sends each file's bytes to the signed
+  storage URL Musher's `open_codebase_upload` tool returned for it, and nowhere else. It skips `.git`, `node_modules`,
+  `.venv`, `__pycache__` and every `.env*` file.
 - **Nothing is sent anywhere else.** The plugin has no hooks, no commands and no telemetry. Anything that bills runs
   only after you confirm the cost.
 

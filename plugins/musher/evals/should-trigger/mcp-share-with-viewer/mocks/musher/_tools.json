@@ -1,0 +1,244 @@
+{
+  "tools": [
+    {
+      "name": "create_viewer_link",
+      "title": "Create a link that lets anyone view an app",
+      "description": "Create a viewer link, share link or guest link to a deployed app's endpoints behind Musher sign-in: anyone who opens it views the app without signing in, and the app is never told who they are. Returns the URL once; it is never shown again. Give a label naming who it is for. Lasts seven days unless expiresAt is set, at most thirty, and a deployment holds at most five live links. Only opens endpoints that do not forward the viewer's identity. Prefer invite_viewer for a named person. Confirm with the person before calling: whoever holds the URL gets in. revoke_viewer_link stops it.",
+      "inputSchema": {
+        "$defs": {
+          "CreateViewerLinkRequest": {
+            "additionalProperties": false,
+            "description": "Body for creating a link that lets anyone holding it view a deployment.",
+            "properties": {
+              "expiresAt": {
+                "description": "RFC 3339 timestamp the link stops working. Omitted, it lasts seven days; it can last at most thirty.",
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "label": {
+                "description": "A name to recognise the link by in the list, such as who it was shared with.",
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/CreateViewerLinkRequest"
+          },
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_id",
+          "body"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Create a link that lets anyone view an app",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_deployment",
+      "title": "Get a deployed app by id",
+      "description": "Get, check or inspect one deployed app by id: its spec, lifecycle phase, health, conditions, public addresses and allowedActions, the actions it accepts right now. The first read when the person asks about a specific app, and the one to poll after any deploy, update, restart, suspend or resume until the phase settles. When only the name is known use get_deployment_by_name; to find an app use list_deployments. For why it is unhealthy, follow with list_deployment_replicas, list_deployment_activity or list_deployment_log_entries.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get a deployed app by id",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_deployment_by_name",
+      "title": "Get a deployed app by its name",
+      "description": "Find, look up or resolve a deployed app by the name it was given in the organization, and return it as get_deployment does. Use it when the person names an app; the name must match exactly. For a partial name, use list_deployments with search.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get a deployed app by its name",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "invite_viewer",
+      "title": "Invite someone outside the organization to view an app",
+      "description": "Invite, share with or let in one person outside the organization (a client, a reviewer) to view a deployed app's endpoints behind Musher sign-in, by email. Choose how they sign in: ACCOUNT, with the Musher account that uses the address, after accepting the mailed invitation; or EMAIL_CODE, with a one-time code mailed to the address each time, no account needed. They are mailed at once, can view only this deployment, and must accept within seven days. Needs an endpoint whose access is RESTRICTED (set_endpoint_access_policy chooses which members it admits). Confirm the address with the person before calling. revoke_invited_viewer takes it back; list_invited_viewers shows who is invited.",
+      "inputSchema": {
+        "$defs": {
+          "InviteViewerRequest": {
+            "additionalProperties": false,
+            "description": "Body for inviting someone outside the organization to view a deployment.",
+            "properties": {
+              "email": {
+                "description": "The address of the person to invite. They need not have a Musher account.",
+                "format": "email",
+                "maxLength": 320,
+                "type": "string"
+              },
+              "signInMethod": {
+                "description": "How the viewer proves who they are: ACCOUNT, by signing in with the Musher account that uses this address (they accept the mailed invitation first), or EMAIL_CODE, with a one-time code mailed to the address each time they sign in, no account needed.",
+                "enum": [
+                  "ACCOUNT",
+                  "EMAIL_CODE"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "email",
+              "signInMethod"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/InviteViewerRequest"
+          },
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_id",
+          "body"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Invite someone outside the organization to view an app",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_invited_viewers",
+      "title": "List who outside the organization may view an app",
+      "description": "List the people outside the organization invited to view one deployed app, newest first, a page at a time: each address, how they sign in (ACCOUNT or EMAIL_CODE), and whether the invitation is INVITED, ACTIVE, REVOKED or EXPIRED. Members the endpoint's policy admits are not listed; get_endpoint shows that policy.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Opaque cursor token.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deployment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Page size.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deployment_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List who outside the organization may view an app",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_organizations",
+      "title": "List my organizations",
+      "description": "List the organizations (workspaces, teams) the caller belongs to, with the caller's membership in each, a page at a time. Start here: most other tools take an organization id from this list. An AI client, connected over OAuth or with an MCP key, sees only the one organization it was authorized in, and an API key only its own.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Pagination cursor from previous response",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List my organizations",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

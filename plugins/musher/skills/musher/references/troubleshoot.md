@@ -1,5 +1,12 @@
 # Troubleshooting
 
+## Contents
+
+- [Reading an API error](#reading-an-api-error)
+- [CLI exit codes](#cli-exit-codes)
+- [A deployment that won't come up](#a-deployment-that-wont-come-up)
+- [A codebase deploy refused](#a-codebase-deploy-refused)
+
 ## Reading an API error
 
 Every API error is an RFC 9457 problem document (`application/problem+json`):
@@ -63,5 +70,50 @@ Retrying a write with the **same** `Idempotency-Key` within 24 hours returns the
 5. **`musher deploy` isn't a command.** The CLI is an older 0.3.x release. Deploying needs 0.4.1 or later: offer the
    upgrade and ask first, or use the MCP tools or the API (`deploy-own-app.md`).
 
+6. **`SUSPENDED`, with `status.desiredReason` `IDLE`, or a `503` page on the first visit.** Idle stop stopped it
+   for want of requests, and the next request wakes it. It is not a failure: don't redeploy, restart or resume it
+   (`operate.md`, "Idle stop").
+
 Don't loop on redeploys. If two attempts fail the same way, stop. Show the user the `detail`, the last error log lines
 and the `traceId`.
+
+## A codebase deploy refused
+
+`deploy_codebase` (`POST /v1/organizations/{org}/deployments:deployCodebase`) changes nothing when it refuses. A `422`
+names the reason in `errors[].type` and the request member in `errors[].field`:
+
+| Reason | Means | Do |
+| --- | --- | --- |
+| `DIRECTORY_MOUNT_UNSUPPORTED` | The platform's hosts can't run a codebase yet | Tell the user; offer an image (`deploy-own-app.md`). Don't retry |
+| `RUNTIME_NOT_INFERRED` | The root holds no `package.json`, `main.py` or `index.html` | Write the entry file at the root, or pass `runtime` |
+| `RUNTIME_AMBIGUOUS` | The root holds both `package.json` and `main.py` | Pass `runtime` |
+| `RUNTIME_ENTRY_MISSING` | The `runtime` you passed has no entry file at the root | Write it (`package.json`, `main.py` or `index.html`), or choose another runtime |
+| `DATA_PATH_OVERLAPS_APP` | `dataVolume.path` is `/srv/app`, inside it or above it | Mount it elsewhere, such as `/data` |
+| `DEPLOYMENT_NOT_FROM_CODEBASE` | `deploymentId` names a deployment that doesn't run this codebase | Omit it to deploy anew, or name the one `deploy_codebase` made |
+| `DEPLOYMENT_CHOICE_REQUIRED` | Several deployments run this codebase | Name the one to move with `deploymentId` |
+
+Other answers:
+
+- `402 payment-required`: the balance can't cover it; the problem quotes `requiredMinor`, `availableMinor`,
+  `currency` and `hourlyCostMinor` (`auth-and-billing.md`).
+- `404`: the codebase or environment doesn't exist, or codebases aren't offered to the organization yet. Say so; don't
+  move the source into a component.
+- `409`: the deployment name is taken, the organization has no default environment, a component or blueprint of the
+  codebase's name is managed elsewhere (`management-locked`), or the organization holds as many deployments as it may
+  (`platform-limit-reached`).
+- `503 service-unavailable`: the profile or the volume can't be priced right now. Nothing changed; try later.
+
+Writing files:
+
+- A `.env` file is refused (a `.env.example`, `.env.sample` or `.env.template` is accepted). Put its values in
+  organization variables and map them in `deploy_codebase`'s `variables`.
+- `/errors/revision-conflict` (an `expectedGeneration` the codebase has moved past) or `/errors/resource-conflict`
+  (a file whose digest isn't the `expectedDigest`): someone changed it since you read it. Read it again, then decide.
+- `edit_codebase_file` refuses every edit when one can't apply; `errors` names its index. Read the file and give
+  `oldText` exactly as it stands, or set `replaceAll`.
+
+Sharing:
+
+- `invite_viewer` or `create_viewer_link` answering `409`: the deployment has no endpoint behind sign-in, the address
+  already holds a live invitation, the endpoint forwards the viewer's identity (a viewer link can't open it), or the
+  deployment holds five live links. `501`: the organization isn't offered it yet.

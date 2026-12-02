@@ -49,6 +49,26 @@ yet. An endpoint whose `access.mode` is `RESTRICTED` answers a script `401` and 
 Confirm with the user before suspending, rolling back or redeploying: each one interrupts the running app. The CLI has
 no commands for these actions; use the API, or the deployment's page in the Console.
 
+## Idle stop
+
+A deployment with idle stop on is suspended after its window (15 minutes unless set) passes with no request, and
+bills no compute while stopped. Its volumes, configuration and URL are kept. The next request to its URL wakes it.
+A deployed codebase has it on where the organization has idle stop (`codebase.md`).
+
+- **An idle-stopped deployment is not down.** It reads `status.phase` `SUSPENDED`, with `status.desiredReason`
+  `IDLE`. The first request after it stops gets Musher's `503` page while it starts, for a few seconds; a reload then
+  reaches it. Don't redeploy, restart or resume it, and don't report an outage. Tell the user it was stopped for
+  being idle and that opening the URL wakes it.
+- **Read it:** `GET /v1/deployments/{id}/idle-stop`. `status` is `OFF`, `WATCHING`, `STOPPED`, `WAKING` or `RETIRED`;
+  `wakesToday` and `dailyWakeCap` count wakes. Past the cap it stays stopped until the next day (UTC). It also
+  stays stopped when the balance can't keep it running.
+- **Change it:** `POST /v1/deployments/{id}:setIdleStop` with `{"enabled": true}` or `false`, and optionally
+  `windowMinutes`; with the MCP tools, `set_deployment_idle_stop` (it answers the same setting). Refused for a
+  deployment that runs a worker, a scheduled job or a TCP or UDP endpoint, naming the node. Turning it off while the
+  deployment is stopped leaves it stopped until a request or a resume. Confirm with the user first: off, it bills
+  compute around the clock.
+- To keep a deployment stopped whatever comes in, suspend it instead.
+
 ## Updating
 
 - **Your own app:** run `musher deploy` again with the same name. It updates the deployment in place and keeps its
