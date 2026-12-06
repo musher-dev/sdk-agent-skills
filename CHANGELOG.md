@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0](https://github.com/musher-dev/sdk-agent-skills/compare/v0.3.2...v0.4.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* **skill:** the skill no longer names the per-operation MCP tools (list_deployments, deploy_blueprint, ...), which the server refuses since platform-api 38.0.0. An agent following an older skill against the current server calls tools that no longer exist.
+
+### Features
+
+* **skill:** call Musher's MCP outcome tools by action (WP-24) ([#24](https://github.com/musher-dev/sdk-agent-skills/issues/24)) ([67a5b45](https://github.com/musher-dev/sdk-agent-skills/commit/67a5b45057431cbb86a041974ba2c5f4f9ba4eb1))
+
+
+### Bug Fixes
+
+* **skill:** state no dollar amount in the billing reference (WP-21) ([#20](https://github.com/musher-dev/sdk-agent-skills/issues/20)) ([c440492](https://github.com/musher-dev/sdk-agent-skills/commit/c44049275f13dafdf893481d8b38acefcdcb690e))
+
 ## [0.3.2](https://github.com/musher-dev/sdk-agent-skills/compare/v0.3.1...v0.3.2) (2026-11-23)
 
 
