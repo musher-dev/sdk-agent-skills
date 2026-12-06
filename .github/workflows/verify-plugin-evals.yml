@@ -1,0 +1,70 @@
+name: Verify Plugin Evals
+
+# Runs the plugin's eval suite (plugins/musher/evals/) with `claude plugin eval`:
+# trigger cases, and behaviour cases against MCP mocks generated from the
+# committed contract snapshot (scripts/gen_eval_mocks.py).
+#
+# ADVISORY. Added 2026-12-06 (WP-24); it becomes required on 2027-01-05, after
+# 30 days of runs, by adding the ruleset's required context for this job (or
+# moving the job into validate.yml under its Required job). Until then no
+# ruleset requires it, so a failing run shows on the pull request and never
+# blocks a merge. It runs only when the repository has an ANTHROPIC_API_KEY
+# secret; without one it says so and succeeds.
+#
+# A paths filter keeps the cost to changes that can move a score; it is safe
+# here because no ruleset requires this workflow (GHA-32).
+
+on:
+  pull_request:
+    paths:
+      - plugins/musher/**
+      - contracts/vendor/**
+      - .github/workflows/verify-plugin-evals.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: Plugin evals (advisory until 2027-01-05)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d  # v5.2.9
+        with:
+          version: 2026.9.12
+
+      - name: Run the eval suite
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DISABLE_TELEMETRY: "1"
+        run: |
+          set -euo pipefail
+          if [ -z "${ANTHROPIC_API_KEY}" ]; then
+            echo "::notice title=Eval::no ANTHROPIC_API_KEY secret on this repository; the evals did not run"
+            exit 0
+          fi
+          npx -y @anthropic-ai/claude-code@2.1.337 plugin eval plugins/musher \
+            --trust-plugin \
+            --json eval-results.json \
+            --no-publish \
+            --max-cost-usd 20
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: eval-results
+          path: |
+            eval-results.json
+            plugins/musher/evals/results/
+          if-no-files-found: ignore
