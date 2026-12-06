@@ -1,0 +1,14 @@
+{
+  "action": "get_catalog_listing_cost_estimate",
+  "tool": "find_apps",
+  "title": "Estimate what a catalog app costs to run",
+  "params": {
+    "type": "object",
+    "properties": {
+      "listing_id": {}
+    },
+    "required": [
+      "listing_id"
+    ]
+  }
+}

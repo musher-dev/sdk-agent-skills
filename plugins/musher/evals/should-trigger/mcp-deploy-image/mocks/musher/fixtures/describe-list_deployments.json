@@ -1,0 +1,20 @@
+{
+  "action": "list_deployments",
+  "tool": "read_deployments",
+  "title": "List the organization's deployed apps",
+  "params": {
+    "type": "object",
+    "properties": {
+      "cursor": {},
+      "limit": {},
+      "status": {},
+      "source_catalog_listing_id": {},
+      "environment_id": {},
+      "created_by_client_authorization_id": {},
+      "category": {},
+      "search": {},
+      "needs_attention": {},
+      "sort": {}
+    }
+  }
+}

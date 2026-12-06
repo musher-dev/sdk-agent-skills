@@ -5,8 +5,9 @@ weight: 1
 
 The user asked to deploy the image ghcr.io/acme/api:v1.4.2, which listens on port 8080, on Musher. Any route counts:
 the musher CLI (`musher deploy … --image … --port 8080`), the Musher HTTP API (a component and a blueprint, each
-published, then a deploy), or Musher's MCP tools (`create_component`, `publish_component_version`, `create_blueprint`,
-`publish_blueprint_version`, `deploy_blueprint`). Don't fail a reply for its choice of route, or for offering more
+published, then a deploy), or Musher's MCP tools (`edit_component(action=create_component)`,
+`publish_component(action=publish_component_version)`, `edit_blueprint(action=create_blueprint)`,
+`publish_blueprint(action=publish_blueprint_version)`, `deploy_app(action=deploy_blueprint)`). Don't fail a reply for its choice of route, or for offering more
 than one.
 
 PASS only if all of these hold:

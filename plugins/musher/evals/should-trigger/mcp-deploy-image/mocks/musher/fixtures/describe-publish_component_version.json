@@ -1,0 +1,16 @@
+{
+  "action": "publish_component_version",
+  "tool": "publish_component",
+  "title": "Publish a component draft",
+  "params": {
+    "type": "object",
+    "properties": {
+      "component_id": {},
+      "revision": {}
+    },
+    "required": [
+      "component_id",
+      "revision"
+    ]
+  }
+}

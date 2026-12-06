@@ -108,7 +108,7 @@ A validation answer of `INCOMPLETE` with no `diagnostics` is the best one `:vali
 It does not check that the compute profile is offered or that a host has room. Take the profile from
 `GET /v1/reference/compute-profiles`, and if the deployment sits in `WAITING_FOR_HOST`, see `troubleshoot.md`.
 
-With Musher's MCP tools the same six steps are six tools: `mcp.md`.
+With Musher's MCP tools the same six steps are actions of the outcome tools: `mcp.md`, "Deploy your own image, in order".
 
 The request and response shapes are in the OpenAPI document, https://api.musher.dev/openapi.json. Read the operation
 before you call it, and don't guess field names. If the user can wait for a CLI with `deploy`, that route is much

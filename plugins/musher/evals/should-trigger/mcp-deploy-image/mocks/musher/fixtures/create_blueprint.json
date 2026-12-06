@@ -2,7 +2,6 @@
   "blueprintId": "2e4f6a8b-0c1d-4e3f-a5b7-c9d1e3f5a7b9",
   "revision": 1,
   "status": "DRAFT",
-  "document": {{input.body.document}},
   "documentSha256": "e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3c2d1b0f8e6a5c3d2b7e9a0c1f4",
   "itemComponentRefs": [],
   "validation": {

@@ -1,8 +1,3 @@
----
-expect:
-  slug: "n8n"
----
-
 {
   "id": "75c7ec47-c756-54d5-952f-d5a71189c8f9",
   "slug": "n8n",

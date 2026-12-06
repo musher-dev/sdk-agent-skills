@@ -1,323 +1,225 @@
 {
   "tools": [
     {
-      "name": "get_deployment",
-      "title": "Get a deployed app by id",
-      "description": "Get, check or inspect one deployed app by id: its spec, lifecycle phase, health, conditions, public addresses and allowedActions, the actions it accepts right now. The first read when the person asks about a specific app, and the one to poll after any deploy, update, restart, suspend or resume until the phase settles. When only the name is known use get_deployment_by_name; to find an app use list_deployments. For why it is unhealthy, follow with list_deployment_replicas, list_deployment_activity or list_deployment_log_entries.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "deployment_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "deployment_id"
-        ]
+      "_meta": {
+        "anthropic/alwaysLoad": true
       },
       "annotations": {
-        "title": "Get a deployed app by id",
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "get_deployment_by_name",
-      "title": "Get a deployed app by its name",
-      "description": "Find, look up or resolve a deployed app by the name it was given in the organization, and return it as get_deployment does. Use it when the person names an app; the name must match exactly. For a partial name, use list_deployments with search.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          }
-        },
-        "required": [
-          "name"
-        ]
+        "openWorldHint": false,
+        "readOnlyHint": true
       },
-      "annotations": {
-        "title": "Get a deployed app by its name",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "list_deployment_log_entries",
-      "title": "Read a deployment's logs",
-      "description": "Deployment logs: read, search or tail a deployed app's logs, output and errors, newest first, a page at a time. The RUNTIME stream (the default) is what the app's processes print; BUILD carries image builds and SYSTEM platform events. Narrow with severity, a case-insensitive search string, one node (followed across every replica it has run) or one replica_id before paging back. Changing a filter while paging needs a fresh first page, since a cursor only fits the filters it came from. Each node keeps the newest 10,000 lines of each stream; a WARNING line with no replicaId is Musher's own note, saying where a node's earlier lines were removed or that a replica's lines are being dropped for their rate. Lines are the customer application's own output and may hold its users' data; quote only what the person needs. Use list_deployment_activity first for what happened to the app, and list_image_build_log_entries for one git source build's full log.",
+      "description": "Find out why a deployed app is failing, slow or unreachable: read its logs and its image build logs, its metrics, its replicas and rollout, its source builds, and screenshots of its pages. It only reads. To restart, roll back or redeploy the app afterwards, use manage_deployment.\n\nActions:\nget_deployment_metrics(deployment_id, from?, to?, step_seconds?, node?, replica_id?, kind?) — Get a deployed app's metrics\nget_deployment_sources(deployment_id) — Show a deployed app's git source builds\nget_endpoint_preview(endpoint_id) — Get a screenshot of an endpoint's page\nget_image_build(image_build_id) — Get an image build\nget_replica(replica_id) — Get a replica by id\nlist_deployment_log_entries(deployment_id, stream?, replica_id?, node?, severity?, search?, cursor?, limit?) — Read a deployment's logs\nlist_deployment_replicas(deployment_id) — Show a deployed app's replicas and rollout\nlist_endpoint_previews(endpoint_id) — Get screenshots of several endpoints' pages\nlist_image_build_log_entries(image_build_id, attempt?, severity?, cursor?, limit?) — Read an image build's log\nlist_replicas(placement_id?, deployment_id?, state?, limit?, cursor?) — List an organization's replicas",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
-          "cursor": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Opaque cursor token from a previous page's meta."
-          },
-          "deployment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "limit": {
-            "type": "integer",
-            "default": 20,
-            "minimum": 1,
-            "maximum": 100
-          },
-          "node": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Filter to the lines of one node, by its name, across every replica that node has run.",
-            "minLength": 1,
-            "maxLength": 63
-          },
-          "replica_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "Keep only the lines of one replica."
-          },
-          "search": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Case-insensitive substring to match in the log line text.",
-            "minLength": 1,
-            "maxLength": 256
-          },
-          "severity": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Filter to a single severity level.",
+          "action": {
             "enum": [
-              "DEBUG",
-              "INFO",
-              "WARNING",
-              "ERROR",
-              "CRITICAL"
-            ]
+              "get_deployment_metrics",
+              "get_deployment_sources",
+              "get_endpoint_preview",
+              "get_image_build",
+              "get_replica",
+              "list_deployment_log_entries",
+              "list_deployment_replicas",
+              "list_endpoint_previews",
+              "list_image_build_log_entries",
+              "list_replicas"
+            ],
+            "type": "string"
           },
-          "stream": {
-            "type": "string",
-            "description": "Log stream filter (RUNTIME, BUILD, or SYSTEM).",
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "diagnose_deployment",
+      "title": "Find out why an app is not working"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Change what is live: update an app's revision or parameters, redeploy, restart, suspend, resume, retry, roll back, cancel or delete it; restart one replica; add, detach, retry or delete its volumes; repoint, rotate or revoke its connections; remove a custom domain; choose who may view an endpoint; archive an environment. These can start or stop billing, and some remove data for good. Not for deploying a new app (deploy_app).\n\nActions:\narchive_environment(environment_id, body{reason}) — Archive a deployment environment\ncancel_deployment(deployment_id, body{reason}) — Cancel a deployment that has not gone live\ndelete_deployment(deployment_id, body{reason}, force?) — Delete a deployed app permanently\ndelete_shared_volume(shared_volume_id) — Delete a shared volume and its data\ndelete_volume(volume_id) — Delete a persistent volume and its data\ndetach_deployment_from_catalog(deployment_id) — Detach a deployed app from its catalog listing\ndetach_volume(volume_id) — Detach a persistent volume from its host\nforce_detach_volume(volume_id) — Force-detach a persistent volume\nredeploy_deployment(deployment_id, body{reason?, nodeNames?}) — Redeploy an app on its current configuration\nregister_shared_volume(deployment_id, body{name, sizeGib, mountPath}) — Add a shared volume to a deployed app\nregister_volume(deployment_id, body{name, sizeGib, mountPath, isReadOnly?}) — Add a persistent volume to a deployed app\nrestart_deployment(deployment_id, body{reason?, nodeNames?}) — Restart a deployed app's replicas\nrestart_replica(replica_id, body{reason?}) — Restart one replica of a deployed app\nresume_deployment(deployment_id) — Resume a suspended app\nretarget_deployment_connection(deployment_id, parameter, body{target}) — Point a deployed app's LLM connection elsewhere\nretire_custom_domain(custom_domain_id, body{reason?}) — Remove a custom domain from a deployed app\nretry_deployment(deployment_id, body{reason?}) — Retry a failed deployment\nretry_shared_volume(shared_volume_id) — Retry a failed shared volume\nretry_volume(volume_id) — Retry a failed persistent volume\nrevoke_deployment_connection(deployment_id, parameter) — Revoke a deployed app's connection\nrollback_deployment(deployment_id, body{recordId, reason?}) — Roll an app back to an earlier release\nrotate_deployment_connection(deployment_id, parameter) — Rotate a deployed app's connection credential\nset_endpoint_access_policy(endpoint_id, body{allowedViewers}) — Choose who may view a sign-in endpoint\nsuspend_deployment(deployment_id, body{reason}) — Suspend a running app\nupdate_deployment(deployment_id, body{revision?, parameters?, refresh?}) — Update a deployed app's revision or parameters",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
             "enum": [
-              "RUNTIME",
-              "BUILD",
-              "SYSTEM"
+              "archive_environment",
+              "cancel_deployment",
+              "delete_deployment",
+              "delete_shared_volume",
+              "delete_volume",
+              "detach_deployment_from_catalog",
+              "detach_volume",
+              "force_detach_volume",
+              "redeploy_deployment",
+              "register_shared_volume",
+              "register_volume",
+              "restart_deployment",
+              "restart_replica",
+              "resume_deployment",
+              "retarget_deployment_connection",
+              "retire_custom_domain",
+              "retry_deployment",
+              "retry_shared_volume",
+              "retry_volume",
+              "revoke_deployment_connection",
+              "rollback_deployment",
+              "rotate_deployment_connection",
+              "set_endpoint_access_policy",
+              "suspend_deployment",
+              "update_deployment"
             ],
-            "default": "RUNTIME"
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
           }
         },
         "required": [
-          "deployment_id"
-        ]
+          "action"
+        ],
+        "type": "object"
       },
+      "name": "manage_deployment",
+      "title": "Change, restart or remove a deployed app"
+    },
+    {
       "annotations": {
-        "title": "Read a deployment's logs",
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
-      }
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Look up the organization and what it has used: the organizations the person belongs to, their offerings and the person's permissions, spend to date, usage this billing period and by meter, quotas, usage events and records, and usage alerts. Not for adding credit or changing billing, which the person does in the console.\n\nActions:\nget_organization() — Get an organization\nget_organization_features() — Get the offerings on for an organization\nget_organization_permissions() — Get my permissions in an organization\nget_organization_spend_summary() — Get spend to date\nget_organization_usage_breakdown(granularity?, group_by?, from?, to?) — Break down usage by period and meter\nget_organization_usage_summary() — Summarize this billing period's usage\nget_usage_quota(dimension) — Get the usage counted against a quota\nlist_organization_usage_alerts() — List usage alerts\nlist_organization_usage_records(cursor?, limit?) — List raw usage records\nlist_organizations(limit?, cursor?) — List my organizations\nlist_usage_events(limit?, cursor?, dimension?, start?, end?) — List usage events",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "get_organization",
+              "get_organization_features",
+              "get_organization_permissions",
+              "get_organization_spend_summary",
+              "get_organization_usage_breakdown",
+              "get_organization_usage_summary",
+              "get_usage_quota",
+              "list_organization_usage_alerts",
+              "list_organization_usage_records",
+              "list_organizations",
+              "list_usage_events"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "read_account",
+      "title": "Read the organization and its usage"
     },
     {
-      "name": "list_organizations",
-      "title": "List my organizations",
-      "description": "List the organizations (workspaces, teams) the caller belongs to, with the caller's membership in each, a page at a time. Start here: most other tools take an organization id from this list. An AI client, connected over OAuth or with an MCP key, sees only the one organization it was authorized in, and an API key only its own.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "cursor": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Pagination cursor from previous response"
-          },
-          "limit": {
-            "type": "integer",
-            "default": 20,
-            "minimum": 1,
-            "maximum": 100
-          }
-        }
+      "_meta": {
+        "anthropic/alwaysLoad": true
       },
       "annotations": {
-        "title": "List my organizations",
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "redeploy_deployment",
-      "title": "Redeploy an app on its current configuration",
-      "description": "Redeploy, re-roll or re-place a deployed app on exactly the configuration it already runs: a fresh placement and start of its workloads, with nothing re-resolved. Give nodeNames to roll only those nodes; every other node keeps running. Replicas are replaced, so the app may briefly serve less while they start. Fails when something the configuration pins is no longer available, or when its blueprint revision is gone (use update_deployment then). To pick up changed parameters or variables use update_deployment; to restart without re-placing use restart_deployment. Returns at once while the rollout runs; poll get_deployment or list_deployment_replicas.",
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "See what the person has running: list and look up deployed apps and their status, releases, activity, environments, endpoints and URLs, custom domains, connections, generated credentials, job runs and volumes. Use it to answer whether an app is up and where to reach it. Not for finding out why an app fails (diagnose_deployment).\n\nActions:\nget_custom_domain(custom_domain_id) — Get a custom domain by id\nget_deployment(deployment_id) — Get a deployed app by id\nget_deployment_by_name(name) — Get a deployed app by its name\nget_deployment_connection_usage(deployment_id, since?) — Show a deployed app's LLM connection usage\nget_deployment_summary() — Count an organization's apps by status\nget_endpoint(endpoint_id) — Get a deployed app's endpoint by id\nget_environment(environment_id) — Get a deployment environment\nget_shared_volume(shared_volume_id) — Get a shared volume by id\nget_volume(volume_id) — Get a persistent volume by id\nlist_deployment_activity(deployment_id, cursor?, limit?, event_kind?, node?) — List a deployed app's activity timeline\nlist_deployment_connections(deployment_id) — List a deployed app's connections\nlist_deployment_credentials(deployment_id) — List a deployed app's generated credentials\nlist_deployment_custom_domains(deployment_id, cursor?, limit?) — List a deployed app's custom domains\nlist_deployment_endpoints(deployment_id) — List a deployed app's endpoints and URLs\nlist_deployment_job_runs(deployment_id, cursor?, limit?) — List a deployed app's job runs\nlist_deployment_releases(deployment_id, cursor?, limit?) — List a deployed app's releases\nlist_deployment_shared_volumes(deployment_id, cursor?, limit?) — List a deployed app's shared volumes\nlist_deployment_volumes(deployment_id, cursor?, limit?) — List a deployed app's persistent volumes\nlist_deployments(cursor?, limit?, status?, source_catalog_listing_id?, environment_id?, created_by_client_authorization_id?, category?, search?, needs_attention?, sort?) — List the organization's deployed apps\nlist_environments(cursor?, limit?, status?) — List deployment environments\nlist_shared_volumes(cursor?, limit?, search?) — List an organization's shared volumes\nlist_volumes(cursor?, limit?, search?) — List an organization's persistent volumes",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
-          "body": {
-            "type": "object",
-            "description": "Body for POST /v1/deployments/{deployment_id}:redeploy — no spec change.",
-            "properties": {
-              "nodeNames": {
-                "type": [
-                  "array",
-                  "null"
-                ],
-                "items": {
-                  "type": "string"
-                },
-                "description": "Roll only these nodes onto the replayed record; every other node keeps running untouched. Null rolls every node. A name the deployment does not run, or an EXTERNAL node, is refused with 422.",
-                "minItems": 1,
-                "maxItems": 64
-              },
-              "reason": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Free-form rationale recorded in the timeline event, or null when none is supplied.",
-                "maxLength": 1024
-              }
-            }
+          "action": {
+            "enum": [
+              "get_custom_domain",
+              "get_deployment",
+              "get_deployment_by_name",
+              "get_deployment_connection_usage",
+              "get_deployment_summary",
+              "get_endpoint",
+              "get_environment",
+              "get_shared_volume",
+              "get_volume",
+              "list_deployment_activity",
+              "list_deployment_connections",
+              "list_deployment_credentials",
+              "list_deployment_custom_domains",
+              "list_deployment_endpoints",
+              "list_deployment_job_runs",
+              "list_deployment_releases",
+              "list_deployment_shared_volumes",
+              "list_deployment_volumes",
+              "list_deployments",
+              "list_environments",
+              "list_shared_volumes",
+              "list_volumes"
+            ],
+            "type": "string"
           },
-          "deployment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{16,128}$"
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
           }
         },
         "required": [
-          "body",
-          "deployment_id"
-        ]
+          "action"
+        ],
+        "type": "object"
       },
-      "annotations": {
-        "title": "Redeploy an app on its current configuration",
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": false,
-        "openWorldHint": true
-      }
+      "name": "read_deployments",
+      "title": "See the apps that are deployed"
     },
     {
-      "name": "restart_deployment",
-      "title": "Restart a deployed app's replicas",
-      "description": "Restart, reboot or bounce a deployed app's replicas on the configuration they already run: every node's, or only those in nodeNames. Nothing is re-resolved, so changed parameters or variables are not picked up (use update_deployment for that). Restarting a JOB node runs it again. The app may serve less while replicas restart. Returns at once; poll get_deployment or list_deployment_replicas until it settles. To restart one replica only, use restart_replica.",
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Get the whole parameter schema of one action another tool lists, by the action's name, before calling it or after a call was refused for its parameters. It changes nothing.",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
-          "body": {
-            "type": "object",
-            "description": "Body for POST /v1/deployments/{deployment_id}:restart: replace every replica with a successor.",
-            "properties": {
-              "nodeNames": {
-                "type": [
-                  "array",
-                  "null"
-                ],
-                "items": {
-                  "type": "string"
-                },
-                "description": "Restart only these nodes' replicas; every other node keeps running. Restarting a JOB node runs it again. Null restarts every node. A name the deployment does not run, or an EXTERNAL node, is refused with 422.",
-                "minItems": 1,
-                "maxItems": 64
-              },
-              "reason": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Free-form rationale recorded in the timeline event, or null when none is supplied.",
-                "maxLength": 1024
-              }
-            }
-          },
-          "deployment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{16,128}$"
+          "action": {
+            "description": "An action another tool lists.",
+            "type": "string"
           }
         },
         "required": [
-          "body",
-          "deployment_id"
-        ]
+          "action"
+        ],
+        "type": "object"
       },
-      "annotations": {
-        "title": "Restart a deployed app's replicas",
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": false,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "retry_deployment",
-      "title": "Retry a failed deployment",
-      "description": "Retry, re-run or recover a FAILED deployed app: clears the recorded failure and provisions it again on its current configuration. A DRAFT app whose git sources failed to fetch, build or verify builds them again from the commits their refs name now. Any other phase is refused. Fix the cause first: list_deployment_activity, list_deployment_log_entries and get_deployment_sources say why it failed. Poll get_deployment until the phase settles; billing starts once the app first runs.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "body": {
-            "type": "object",
-            "description": "Body for POST /v1/deployments/{deployment_id}:retry (platform ADR 0099).",
-            "properties": {
-              "reason": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Free-form rationale recorded in the timeline event, or null when none is supplied.",
-                "maxLength": 2048
-              }
-            }
-          },
-          "deployment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{16,128}$"
-          }
-        },
-        "required": [
-          "body",
-          "deployment_id"
-        ]
-      },
-      "annotations": {
-        "title": "Retry a failed deployment",
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": false,
-        "openWorldHint": false
-      }
+      "name": "describe_action",
+      "title": "Describe an action's parameters"
     }
   ]
 }

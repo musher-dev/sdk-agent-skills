@@ -1,5 +1,5 @@
 {
-  "profile": "{{input.slug}}",
+  "profile": "general.economy.nano",
   "currency": "usd",
   "effectiveHourlyRate": "0.234000",
   "estimatedMonthlyRate": "170.82",

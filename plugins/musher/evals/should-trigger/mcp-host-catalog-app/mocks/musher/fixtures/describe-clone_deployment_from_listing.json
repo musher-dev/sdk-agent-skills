@@ -1,0 +1,28 @@
+{
+  "action": "clone_deployment_from_listing",
+  "tool": "deploy_app",
+  "title": "Deploy an app from the catalog",
+  "params": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "listingId": {},
+          "name": {},
+          "environmentId": {},
+          "parameters": {},
+          "connections": {},
+          "replicas": {}
+        },
+        "required": [
+          "listingId",
+          "name"
+        ]
+      }
+    },
+    "required": [
+      "body"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "action": "list_deployment_log_entries",
+  "tool": "diagnose_deployment",
+  "title": "Read a deployment's logs",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "stream": {},
+      "replica_id": {},
+      "node": {},
+      "severity": {},
+      "search": {},
+      "cursor": {},
+      "limit": {}
+    },
+    "required": [
+      "deployment_id"
+    ]
+  }
+}

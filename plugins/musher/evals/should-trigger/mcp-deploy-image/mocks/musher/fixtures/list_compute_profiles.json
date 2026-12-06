@@ -3,7 +3,7 @@
     {
       "slug": "general.economy.nano",
       "version": 1,
-      "displayName": "General · Economy · Nano",
+      "displayName": "General \u00b7 Economy \u00b7 Nano",
       "family": "GENERAL",
       "tier": "ECONOMY",
       "size": "NANO",
@@ -19,7 +19,7 @@
     {
       "slug": "general.standard.nano",
       "version": 1,
-      "displayName": "General · Standard · Nano",
+      "displayName": "General \u00b7 Standard \u00b7 Nano",
       "family": "GENERAL",
       "tier": "STANDARD",
       "size": "NANO",
@@ -35,7 +35,7 @@
     {
       "slug": "general.standard.small",
       "version": 1,
-      "displayName": "General · Standard · Small",
+      "displayName": "General \u00b7 Standard \u00b7 Small",
       "family": "GENERAL",
       "tier": "STANDARD",
       "size": "SMALL",
@@ -51,7 +51,7 @@
     {
       "slug": "general.standard.medium",
       "version": 1,
-      "displayName": "General · Standard · Medium",
+      "displayName": "General \u00b7 Standard \u00b7 Medium",
       "family": "GENERAL",
       "tier": "STANDARD",
       "size": "MEDIUM",

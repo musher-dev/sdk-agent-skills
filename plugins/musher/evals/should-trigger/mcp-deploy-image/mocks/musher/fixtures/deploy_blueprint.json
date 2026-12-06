@@ -1,13 +1,13 @@
 {
   "metadata": {
-    "id": "4b6d8f0a-2c4e-4f6a-8b0c-2d4e6f8a0b1c",
+    "id": "7f1e3d5c-9b8a-4c6d-8e2f-4a6b8c0d2e4f",
     "organizationId": "0f4e2a6b-7c1d-4e8f-9a3b-5c6d7e8f9a0b",
-    "name": "{{input.body.name}}",
-    "sourceListingId": "75c7ec47-c756-54d5-952f-d5a71189c8f9",
-    "sourceListingVersion": 11,
-    "sourceListingSlug": "n8n",
-    "sourceListingName": "n8n",
-    "sourceListingCategory": "AUTOMATION",
+    "name": "api",
+    "sourceListingId": null,
+    "sourceListingVersion": null,
+    "sourceListingSlug": null,
+    "sourceListingName": null,
+    "sourceListingCategory": null,
     "createdBy": "3a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "createdByApiKeyId": null,
     "createdAt": "2026-11-23T14:02:11Z",
@@ -15,9 +15,9 @@
     "rowVersion": 1
   },
   "spec": {
-    "blueprintId": "a3a7a807-8473-5f6f-80a0-6287e805a8a3",
-    "blueprintVersion": 11,
-    "resolutionId": "4b6d8f0a-2c4e-4f6a-8b0c-2d4e6f8a0b1c",
+    "blueprintId": "2e4f6a8b-0c1d-4e3f-a5b7-c9d1e3f5a7b9",
+    "blueprintVersion": 1,
+    "resolutionId": "7f1e3d5c-9b8a-4c6d-8e2f-4a6b8c0d2e4f",
     "environmentId": null
   },
   "status": {

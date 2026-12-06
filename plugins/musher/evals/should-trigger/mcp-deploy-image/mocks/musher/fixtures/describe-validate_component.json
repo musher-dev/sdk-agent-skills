@@ -1,0 +1,23 @@
+{
+  "action": "validate_component",
+  "tool": "read_components",
+  "title": "Check a component document without saving it",
+  "params": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "document": {},
+          "scope": {}
+        },
+        "required": [
+          "document"
+        ]
+      }
+    },
+    "required": [
+      "body"
+    ]
+  }
+}

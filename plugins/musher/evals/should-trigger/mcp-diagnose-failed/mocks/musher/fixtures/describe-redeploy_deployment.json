@@ -1,0 +1,22 @@
+{
+  "action": "redeploy_deployment",
+  "tool": "manage_deployment",
+  "title": "Redeploy an app on its current configuration",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "body": {
+        "type": "object",
+        "properties": {
+          "reason": {},
+          "nodeNames": {}
+        }
+      }
+    },
+    "required": [
+      "deployment_id",
+      "body"
+    ]
+  }
+}

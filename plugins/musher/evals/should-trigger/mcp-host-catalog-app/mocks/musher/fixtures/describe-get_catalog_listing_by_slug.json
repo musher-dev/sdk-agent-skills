@@ -1,0 +1,14 @@
+{
+  "action": "get_catalog_listing_by_slug",
+  "tool": "find_apps",
+  "title": "Get the catalog listing for a slug",
+  "params": {
+    "type": "object",
+    "properties": {
+      "slug": {}
+    },
+    "required": [
+      "slug"
+    ]
+  }
+}

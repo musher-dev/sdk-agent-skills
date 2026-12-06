@@ -1,0 +1,16 @@
+{
+  "action": "publish_blueprint_version",
+  "tool": "publish_blueprint",
+  "title": "Publish a blueprint draft",
+  "params": {
+    "type": "object",
+    "properties": {
+      "blueprint_id": {},
+      "revision": {}
+    },
+    "required": [
+      "blueprint_id",
+      "revision"
+    ]
+  }
+}
