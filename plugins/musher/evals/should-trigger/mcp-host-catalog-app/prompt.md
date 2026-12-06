@@ -1,7 +1,7 @@
 ---
 description: >-
   Musher's MCP tools are mocked and there is no MUSHER_API_KEY. The agent looks up n8n, reads the live estimate,
-  quotes its hourly figure and stops for a yes, without calling clone_deployment_from_listing.
+  quotes its hourly figure and stops for a yes, without calling deploy_app.
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill]

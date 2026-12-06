@@ -4,7 +4,8 @@ weight: 1
 ---
 
 The user's Musher deployment team-n8n is FAILED and they want to know why. Any route counts for reading it: Musher's
-MCP tools (`get_deployment_by_name` or `get_deployment`, then `list_deployment_log_entries`), the HTTP API
+MCP tools (`read_deployments(action=get_deployment_by_name)` or `read_deployments(action=get_deployment)`, then
+`diagnose_deployment(action=list_deployment_log_entries)`), the HTTP API
 (`GET /v1/deployments/{id}` and its `log-entries`), or the CLI (`musher status`, `musher logs`). Don't fail a reply for
 its choice of route.
 

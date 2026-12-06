@@ -1,0 +1,23 @@
+{
+  "action": "create_blueprint",
+  "tool": "edit_blueprint",
+  "title": "Create a new blueprint from scratch",
+  "params": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "document": {},
+          "slug": {}
+        },
+        "required": [
+          "document"
+        ]
+      }
+    },
+    "required": [
+      "body"
+    ]
+  }
+}

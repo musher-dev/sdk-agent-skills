@@ -83,13 +83,22 @@ jobs:
           version: 2026.9.12
 
       # The checks `task test` runs: size, links and manifest agreement, the MCP
-      # tool names against the server's public reference, the Agent Skills
+      # tools and actions against the published list and the committed contract
+      # snapshot, the eval mocks generated from that snapshot, the Agent Skills
       # reference validator, and the skills CLI's own discovery.
       - name: Check the skill's size, links and manifests
         run: python3 -I scripts/check_skill.py
 
-      - name: Check every MCP tool the skill names still exists
+      - name: Check every MCP tool and action the skill and its evals name
         run: python3 -I scripts/check_mcp_tools.py
+
+      - name: Check the eval mocks match the MCP contract snapshot
+        run: python3 -I scripts/gen_eval_mocks.py --check
+
+      # DEPS-09: the vendored platform-api contracts are the files their release
+      # record lists, at the version .repo/dependencies.toml pins.
+      - name: Verify the vendored contracts
+        run: task deps:check
 
       - name: Validate the skill against the Agent Skills specification
         run: uvx --from skills-ref@0.1.1 agentskills validate plugins/musher/skills/musher

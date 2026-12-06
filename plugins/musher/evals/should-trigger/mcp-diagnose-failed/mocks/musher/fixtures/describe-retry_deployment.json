@@ -1,0 +1,21 @@
+{
+  "action": "retry_deployment",
+  "tool": "manage_deployment",
+  "title": "Retry a failed deployment",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "body": {
+        "type": "object",
+        "properties": {
+          "reason": {}
+        }
+      }
+    },
+    "required": [
+      "deployment_id",
+      "body"
+    ]
+  }
+}

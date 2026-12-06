@@ -1,0 +1,45 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "description": "Deploy, fix and run apps on Musher: catalog apps, blueprints, logs, secrets and AI gateways.",
+  "icons": [
+    {
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ],
+      "src": "https://mcp.musher.dev/icon.svg"
+    },
+    {
+      "mimeType": "image/png",
+      "sizes": [
+        "180x180"
+      ],
+      "src": "https://mcp.musher.dev/icon.png"
+    }
+  ],
+  "name": "dev.musher/musher",
+  "remotes": [
+    {
+      "headers": [
+        {
+          "description": "Only for a client without browser sign-in: Bearer and an MCP key (mush_...) issued in the Musher console. A client that signs in with OAuth sends none.",
+          "isRequired": false,
+          "isSecret": true,
+          "name": "Authorization",
+          "value": "Bearer {mcp_key}",
+          "variables": {
+            "mcp_key": {
+              "description": "An MCP key issued in the Musher console.",
+              "isSecret": true
+            }
+          }
+        }
+      ],
+      "type": "streamable-http",
+      "url": "https://mcp.musher.dev"
+    }
+  ],
+  "title": "Musher",
+  "version": "0.0.0",
+  "websiteUrl": "https://musher.dev"
+}

@@ -1,0 +1,19 @@
+{
+  "action": "list_blueprints",
+  "tool": "read_blueprints",
+  "title": "List and search an organization's blueprints",
+  "params": {
+    "type": "object",
+    "properties": {
+      "slug": {},
+      "search": {},
+      "status": {},
+      "has_published_version": {},
+      "has_draft": {},
+      "author": {},
+      "sort": {},
+      "limit": {},
+      "cursor": {}
+    }
+  }
+}

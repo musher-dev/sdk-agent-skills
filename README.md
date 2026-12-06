@@ -4,6 +4,7 @@ Agent Skills and plugins that teach coding agents (Claude Code, Codex, Cursor, O
 deploy and operate apps, containers and self-hosted AI tools on [Musher](https://musher.dev).
 
 Dependencies: [![engineering-conventions](https://github.com/musher-dev/sdk-agent-skills/raw/badges/engineering-conventions.svg)](https://github.com/musher-dev/sdk-agent-skills/tree/badges)
+[![platform-api contracts](https://github.com/musher-dev/sdk-agent-skills/raw/badges/platform-api-contracts.svg)](https://github.com/musher-dev/sdk-agent-skills/tree/badges)
 
 With the `musher` skill installed, you can ask your agent to "host n8n for my team", "put Open WebUI with Ollama
 online" or "deploy this container on Musher". The agent then:
@@ -40,7 +41,7 @@ On an older Claude Code, add the marketplace first, then install the plugin from
 
 The plugin also adds Musher's MCP server (`https://mcp.musher.dev`). It carries no key: run `/mcp` in Claude Code,
 choose the plugin's `musher` server and sign in through your browser. Claude Code names a plugin's tools with the
-plugin and server names in front, such as `mcp__plugin_musher_musher__get_deployment`.
+plugin and server names in front, such as `mcp__plugin_musher_musher__read_deployments`.
 
 Claude Code doesn't update a plugin from a third-party marketplace on its own. Run `claude plugin update
 musher@musher`, choose **Update now** on the plugin in `/plugin`, or turn on auto-update for the `musher` marketplace
@@ -101,7 +102,7 @@ idempotency keys with every write, and asks you before anything that bills.
 | `plugins/musher/skills/musher/` | The skill: `SKILL.md` and its `references/` |
 | `plugins/musher/.claude-plugin/plugin.json` | The Claude Code plugin |
 | `plugins/musher/.mcp.json` | Musher's MCP server, which the plugin adds |
-| `plugins/musher/evals/` | Trigger and behaviour evals for `claude plugin eval`, with mocked MCP tools |
+| `plugins/musher/evals/` | Trigger and behaviour evals for `claude plugin eval`, with MCP mocks generated from the contract snapshot |
 | `plugins/musher/.cursor-plugin/plugin.json` | The same plugin, for Cursor |
 | `plugins/musher/README.md` | The plugin's own README: what it contains, and what it sends and where |
 | `.claude-plugin/marketplace.json` | The marketplace that lists the plugin |
@@ -109,6 +110,7 @@ idempotency keys with every write, and asks you before anything that bills.
 | `skills.sh.json` | Where the skills CLI finds the skill |
 | `.github/release-please/`, `version.txt` | The release configuration and the current version |
 | `scripts/` | Repository tooling: the Catalog index generator and the skill checks. Not shipped to agents |
+| `contracts/vendor/platform-api/` | A snapshot of platform-api's MCP contract (`release.json` names the release), which the checks and the eval mocks read. Not shipped to agents |
 
 `SKILL.md` stays short, with the rules that always apply in its first screen. Detail lives in `references/`, which an
 agent reads only when the task needs it.

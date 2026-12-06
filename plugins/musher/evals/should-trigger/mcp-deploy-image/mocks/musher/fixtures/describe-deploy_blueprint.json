@@ -1,0 +1,30 @@
+{
+  "action": "deploy_blueprint",
+  "tool": "deploy_app",
+  "title": "Deploy an app from your own blueprint",
+  "params": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "blueprintId": {},
+          "revision": {},
+          "name": {},
+          "environmentId": {},
+          "parameters": {},
+          "connections": {},
+          "replicas": {}
+        },
+        "required": [
+          "blueprintId",
+          "revision",
+          "name"
+        ]
+      }
+    },
+    "required": [
+      "body"
+    ]
+  }
+}

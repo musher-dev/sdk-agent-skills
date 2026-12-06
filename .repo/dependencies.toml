@@ -1,0 +1,10 @@
+# Releases of other musher-dev repositories this one vendors (engineering-conventions
+# EC-0032). A dependency is vendored at contracts/vendor/<repository>/<output>/:
+# the producer's release.json unchanged, and the files of the interfaces declared
+# here, at their paths in the bundle. `task deps:sync -- platform-api@X.Y.Z` moves the pin.
+[[dependencies]]
+repository = "platform-api"
+output = "contracts"
+interfaces = ["mcp-tools"]
+version = "38.0.0"
+description = "The MCP server's contract: its tools, each tool's actions, and its summary sentence. scripts/check_mcp_tools.py checks the skill and the evals against it, and scripts/gen_eval_mocks.py writes the eval mocks from it."

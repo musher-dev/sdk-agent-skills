@@ -1,0 +1,24 @@
+{
+  "action": "validate_blueprint",
+  "tool": "read_blueprints",
+  "title": "Check a blueprint document without saving it",
+  "params": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "document": {},
+          "scope": {},
+          "within": {}
+        },
+        "required": [
+          "document"
+        ]
+      }
+    },
+    "required": [
+      "body"
+    ]
+  }
+}

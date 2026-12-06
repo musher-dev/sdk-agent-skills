@@ -30,6 +30,8 @@ tasks:
     cmds:
       - python3 -I scripts/check_skill.py
       - python3 -I scripts/check_mcp_tools.py
+      - python3 -I scripts/gen_eval_mocks.py --check
+      - task: deps:check
       - uvx --from skills-ref@0.1.1 agentskills validate plugins/musher/skills/musher
       - npx -y skills@1.8.1 add . --list
 
@@ -42,3 +44,55 @@ tasks:
     desc: Rewrite the skill's Catalog index from the live Catalog.
     cmds:
       - python3 -I scripts/gen_catalog_index.py
+
+  mocks:
+    desc: Rewrite the evals' MCP mocks from the snapshot of the MCP contract.
+    cmds:
+      - python3 -I scripts/gen_eval_mocks.py
+
+  deps:check:
+    desc: Verify the vendored copy in .repo/dependencies.toml against its release record (offline)
+    cmds:
+      - |
+        set -euo pipefail
+        dir=contracts/vendor/platform-api/contracts
+        pinned="$(sed -n '/^repository = "platform-api"/,/^version/ s/^version = "\(.*\)"/\1/p' .repo/dependencies.toml)"
+        recorded="$(jq -r .version "$dir/release.json")"
+        [ "$recorded" = "$pinned" ] || { echo "deps:check: $dir/release.json is $recorded; .repo/dependencies.toml pins $pinned" >&2; exit 1; }
+        record='.interfaces[] | select(.id == "mcp-tools") | .files[]'
+        (cd "$dir" && jq -r "$record | \"\(.sha256)  \(.path)\"" release.json | sha256sum --check --quiet --strict)
+        stray="$(cd "$dir" && find . -type f | sed 's|^\./||' | sort \
+          | comm -23 - <( { echo release.json; jq -r "$record | .path" release.json; } | sort -u))"
+        [ -z "$stray" ] || { echo "deps:check: $dir holds files the mcp-tools interface doesn't name: $stray" >&2; exit 1; }
+        echo "platform-api contracts $pinned: vendored copy verified."
+
+  deps:sync:
+    desc: 'Move the platform-api pin to a release and replace the vendored copy: task deps:sync -- platform-api[@X.Y.Z]'
+    cmds:
+      - |
+        set -euo pipefail
+        arg="{{.CLI_ARGS}}"
+        case "${arg%@*}" in platform-api|"") ;; *) echo "deps:sync: only platform-api is declared" >&2; exit 1 ;; esac
+        case "$arg" in
+          *@*) tag="v${arg#*@}" ;;
+          *) tag="$(gh release view -R musher-dev/platform-api --json tagName -q .tagName)" ;;
+        esac
+        dir="$(mktemp -d)"
+        trap 'rm -rf "$dir"' EXIT
+        asset="platform-api-contracts-$tag.tar.gz"
+        gh release download "$tag" -R musher-dev/platform-api -D "$dir" -p "$asset" -p "$asset.sha256"
+        (cd "$dir" && sha256sum -c "$asset.sha256")
+        mkdir "$dir/x"
+        tar -xzf "$dir/$asset" -C "$dir/x" release.json
+        files="$(jq -r '.interfaces[] | select(.id == "mcp-tools") | .files[].path' "$dir/x/release.json")"
+        # shellcheck disable=SC2086
+        tar -xzf "$dir/$asset" -C "$dir/x" $files
+        vendor=contracts/vendor/platform-api/contracts
+        rm -rf "$vendor"
+        mkdir -p "$vendor"
+        # shellcheck disable=SC2086
+        (cd "$dir/x" && cp --parents release.json $files "$OLDPWD/$vendor/")
+        version="$(jq -r .version "$vendor/release.json")"
+        sed -i "/^repository = \"platform-api\"/,/^version/ s/^version = .*/version = \"$version\"/" .repo/dependencies.toml
+      - task: deps:check
+      - python3 -I scripts/gen_eval_mocks.py

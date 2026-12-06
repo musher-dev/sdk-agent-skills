@@ -31,6 +31,15 @@ word of it literally, so an error here becomes their error, made confidently.
   workflow mints its token from the musher-release App, which needs the `RELEASE_APP_CLIENT_ID` variable and the
   `RELEASE_APP_PRIVATE_KEY` secret on this repository.
 - **Refresh the Catalog index** with `task catalog`. Don't edit it by hand.
+- **Name MCP tools as the server does.** It publishes outcome tools, each called with an `action` (an API operation
+  id) and its `params`. Write a call as `tool(action=name)`, never the action bare. The MCP contract snapshot in
+  `contracts/vendor/platform-api/` is the reference; replace it with `task deps:sync -- platform-api@X.Y.Z` when
+  platform-api releases a change to its tools, never by hand.
+- **Write only the eval mocks' responses.** A case's `mocks/musher/fixtures/<action>.json` is what the action
+  answers. `task mocks` writes everything else in `mocks/musher/` (the tool files, `describe_action`, `_tools.json`)
+  from the snapshot.
+- **The Verify Plugin Evals workflow is advisory** until 2027-01-05, 30 days after it was added; then make it
+  required.
 
 ## Known gaps the skill states, and removes once they're fixed
 
@@ -46,8 +55,12 @@ what removes it:
 
 - `scripts/check_skill.py`: size, links, that the manifests agree, and that `version.txt`, `plugin.json` and the
   skill's `metadata.version` carry one version;
-- `scripts/check_mcp_tools.py`: that every MCP tool and toolset the skill names, and every tool the evals mock or
-  grade, is still on the server, read from the public tool reference at https://docs.musher.dev/agents/tools;
+- `scripts/check_mcp_tools.py`: that every MCP tool and `tool(action=name)` the skill names, and every tool and
+  action the evals mock or grade, is one the server publishes, and that SKILL.md and `references/mcp.md` quote the
+  server's summary sentence verbatim. It reads https://docs.musher.dev/agents/tools.json, and always checks the
+  snapshot of platform-api's MCP contract in `contracts/vendor/platform-api/` too, so a run without the docs site
+  gives the same answer;
+- `scripts/gen_eval_mocks.py --check`: that the evals' MCP mocks are the ones the snapshot generates;
 - the Agent Skills reference validator;
 - the skills CLI's own discovery;
 - actionlint and zizmor;

@@ -1,0 +1,21 @@
+{
+  "action": "list_components",
+  "tool": "read_components",
+  "title": "List and search an organization's components",
+  "params": {
+    "type": "object",
+    "properties": {
+      "slug": {},
+      "search": {},
+      "status": {},
+      "has_published_version": {},
+      "has_draft": {},
+      "type": {},
+      "validation": {},
+      "author": {},
+      "sort": {},
+      "limit": {},
+      "cursor": {}
+    }
+  }
+}
