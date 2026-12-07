@@ -11,6 +11,7 @@ Each plugin carries one skill, and you can install them all or only the one you 
 | Plugin | Skill | What it teaches the agent |
 | --- | --- | --- |
 | [`musher`](plugins/musher/README.md) | `musher` | Deploy and operate apps, containers and self-hosted AI tools on Musher, through its MCP tools, API or CLI |
+| [`ci-timing`](plugins/ci-timing/README.md) | `ci-timing` | Add a report to every pull request of a GitHub Actions repository: where its CI time went, by job, phase and critical path |
 
 ## Install
 
@@ -25,6 +26,7 @@ One skill, by its name in the table above:
 
 ```bash
 npx skills add musher-dev/sdk-agent-skills --skill musher
+npx skills add musher-dev/sdk-agent-skills --skill ci-timing
 ```
 
 Add `-g` to install for your user rather than the current project, and `-a <agent>` (such as `-a codex` or
@@ -35,6 +37,7 @@ once for each plugin you want:
 
 ```text
 /plugin install musher --marketplace musher-dev/sdk-agent-skills
+/plugin install ci-timing --marketplace musher-dev/sdk-agent-skills
 ```
 
 On an older Claude Code, add the marketplace first, then install each plugin from it:
@@ -42,6 +45,7 @@ On an older Claude Code, add the marketplace first, then install each plugin fro
 ```text
 /plugin marketplace add musher-dev/sdk-agent-skills
 /plugin install musher@musher
+/plugin install ci-timing@musher
 ```
 
 Cursor lists the same plugins, from `.cursor-plugin/marketplace.json`.
@@ -112,6 +116,21 @@ balance of $0, so add funds first (below).
 When the MCP tools are connected the agent uses them first and needs no key. It stays non-interactive, sends
 idempotency keys with every write, and asks you before anything that bills.
 
+## The ci-timing plugin
+
+With the `ci-timing` skill installed, ask your agent to "show where our pull requests' CI time goes" in a repository
+whose CI runs on GitHub Actions. The agent:
+
+- names every workflow step with a verb that says its phase (setup, download, build, check, test, publish, report or
+  teardown), and asks you before adding a verb of its own;
+- adds a check that fails on an unnamed step or a name without such a verb;
+- adds one job after the others that posts a comment on each pull request (wall time, job time, queue, the whole pull
+  request's total, time by phase and the critical path) and links to one static page with every job's waterfall;
+- reads the first report and suggests the changes that would save the most time.
+
+The job reads only GitHub's API, with the workflow's own token; nothing is sent to Musher. It needs no Musher account.
+See [its README](plugins/ci-timing/README.md).
+
 ## Repository layout
 
 | Path | Holds |
@@ -124,6 +143,7 @@ idempotency keys with every write, and asks you before anything that bills.
 | `plugins/<plugin>/README.md` | The plugin's own README: what it contains, and what it sends and where |
 | `plugins/musher/.mcp.json` | Musher's MCP server, which the `musher` plugin adds |
 | `plugins/musher/evals/**/mocks/` | The `musher` evals' MCP mocks, generated from the contract snapshot |
+| `plugins/ci-timing/skills/ci-timing/scripts/`, `assets/` | The files the `ci-timing` skill copies into a repository: the collector, the comment poster, the step-name check, the verb dictionary and an example job |
 | `.claude-plugin/marketplace.json` | The marketplace that lists every plugin |
 | `.cursor-plugin/marketplace.json` | The same marketplace, for Cursor and cursor.directory |
 | `skills.sh.json` | Where the skills CLI finds each plugin's skills |

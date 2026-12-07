@@ -50,6 +50,24 @@ error, made confidently.
   answers. `task mocks` writes everything else in `mocks/musher/` (the tool files, `describe_action`, `_tools.json`)
   from the snapshot.
 
+## Rules for the ci-timing plugin only
+
+- **Every GitHub fact cites a public primary source you opened and checked when you wrote it**, linked where the
+  skill states it: docs.github.com, the github.blog changelog, the `actions/upload-artifact` repository and its
+  releases, docs.zizmor.sh, and opentelemetry.io for the record's attribute names. A behaviour GitHub doesn't
+  document, seen only in API answers, is marked **observed** in `references/traps.md`, never stated as GitHub's
+  promise. Don't cite a blog post, a forum answer or another tool's docs for GitHub's behaviour.
+- **No private repository names, private URLs or internal numbers.** The skill is for anyone's repository. Examples use
+  generic names, and the only Musher links are public pages.
+- **The scripts stay generic and dependency-light.** `ci_timing.py` and `sticky_comment.py` import only the standard
+  library; `check_step_names.py` needs only PyYAML, declared in its header. No repository, workflow or job name of
+  ours is a default.
+- **The default dictionary is the public one.** `scripts/step-verbs.json` is converted from the step verb dictionary
+  in [musher-dev/engineering-conventions](https://github.com/musher-dev/engineering-conventions)
+  (`definitions/github-actions/step-verbs.yml`), as `{phases, verbs, rejected}`. Change it there first, then here.
+- **Grafana on Musher is a suggestion, once.** The skill may suggest hosting Grafana on Musher for long-term dashboards,
+  with public links only; it never deploys anything or sends a report anywhere.
+
 ## Known gaps the musher skill states, and removes once they're fixed
 
 None today. When the platform has a gap the skill must state, add a row here with where the skill says it and

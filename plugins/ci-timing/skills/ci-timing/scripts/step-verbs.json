@@ -1,0 +1,97 @@
+{
+  "phases": [
+    {
+      "phase": "setup",
+      "description": "Prepare the runner, credentials and inputs the job's work needs, and decide what it will do."
+    },
+    {
+      "phase": "download",
+      "description": "Bring in what an earlier job, run or release produced, or a cache of it."
+    },
+    {
+      "phase": "build",
+      "description": "Produce what the job is for, such as a bundle, an image or a rendered file."
+    },
+    {
+      "phase": "check",
+      "description": "Judge the repository or what was built, without running its tests."
+    },
+    {
+      "phase": "test",
+      "description": "Run the repository's tests."
+    },
+    {
+      "phase": "publish",
+      "description": "Make what was built available outside the job, as an artifact, an image, a release or a deployment."
+    },
+    {
+      "phase": "report",
+      "description": "Tell a person or another system what happened, in a summary, a comment, an issue or a record."
+    },
+    {
+      "phase": "teardown",
+      "description": "Stop, remove or put away what the job set up, after its work is done."
+    }
+  ],
+  "verbs": {
+    "Check out": "setup",
+    "Compute": "setup",
+    "Create": "setup",
+    "Decide": "setup",
+    "Find": "setup",
+    "Free": "setup",
+    "Install": "setup",
+    "List": "setup",
+    "Log in": "setup",
+    "Mint": "setup",
+    "Read": "setup",
+    "Resolve": "setup",
+    "Set up": "setup",
+    "Start": "setup",
+    "Trust": "setup",
+    "Wait": "setup",
+    "Download": "download",
+    "Fetch": "download",
+    "Restore": "download",
+    "Build": "build",
+    "Package": "build",
+    "Render": "build",
+    "Audit": "check",
+    "Check": "check",
+    "Classify": "check",
+    "Compare": "check",
+    "Fail": "check",
+    "Lint": "check",
+    "Scan": "check",
+    "Type-check": "check",
+    "Validate": "check",
+    "Verify": "check",
+    "Test": "test",
+    "Attach": "publish",
+    "Attest": "publish",
+    "Deploy": "publish",
+    "Publish": "publish",
+    "Push": "publish",
+    "Tag": "publish",
+    "Upload": "publish",
+    "Comment": "report",
+    "Notify": "report",
+    "Open": "report",
+    "Record": "report",
+    "Report": "report",
+    "Show": "report",
+    "Summarize": "report",
+    "Warn": "report",
+    "Cancel": "teardown",
+    "Delete": "teardown",
+    "Drop": "teardown",
+    "Remove": "teardown",
+    "Save": "teardown"
+  },
+  "rejected": [
+    "Do",
+    "Execute",
+    "Perform",
+    "Run"
+  ]
+}

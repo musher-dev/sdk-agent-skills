@@ -1,0 +1,19 @@
+{
+  "name": "ci-timing",
+  "version": "0.4.0",
+  "description": "Add a per-pull-request CI timing report to a GitHub Actions repository: a sticky comment and a static page showing where the time went, by job, phase and critical path.",
+  "author": {
+    "name": "Musher",
+    "url": "https://musher.dev"
+  },
+  "homepage": "https://github.com/musher-dev/sdk-agent-skills/tree/main/plugins/ci-timing",
+  "repository": "https://github.com/musher-dev/sdk-agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "ci",
+    "github-actions",
+    "pull-requests",
+    "timing",
+    "critical-path"
+  ]
+}
