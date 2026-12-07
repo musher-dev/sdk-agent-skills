@@ -4,7 +4,7 @@
     "name": "Musher"
   },
   "metadata": {
-    "description": "Musher's plugins for coding agents: deploy and operate apps, containers and self-hosted AI tools on Musher."
+    "description": "Musher's plugins for coding agents. Each carries one skill; install all of them or only the one you need."
   },
   "plugins": [
     {
