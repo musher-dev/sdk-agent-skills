@@ -1,0 +1,25 @@
+{
+  "action": "write_codebase_files",
+  "tool": "edit_codebase",
+  "title": "Write files to a codebase",
+  "params": {
+    "type": "object",
+    "properties": {
+      "codebase_id": {},
+      "body": {
+        "type": "object",
+        "properties": {
+          "files": {},
+          "expectedGeneration": {}
+        },
+        "required": [
+          "files"
+        ]
+      }
+    },
+    "required": [
+      "codebase_id",
+      "body"
+    ]
+  }
+}

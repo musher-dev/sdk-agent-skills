@@ -1,0 +1,25 @@
+{
+  "action": "create_viewer_link",
+  "tool": "manage_deployment",
+  "title": "Create a link that lets anyone view an app",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "body": {
+        "type": "object",
+        "properties": {
+          "label": {},
+          "expiresAt": {}
+        },
+        "required": [
+          "label"
+        ]
+      }
+    },
+    "required": [
+      "deployment_id",
+      "body"
+    ]
+  }
+}

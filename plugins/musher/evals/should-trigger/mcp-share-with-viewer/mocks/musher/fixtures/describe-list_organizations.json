@@ -1,0 +1,12 @@
+{
+  "action": "list_organizations",
+  "tool": "read_account",
+  "title": "List my organizations",
+  "params": {
+    "type": "object",
+    "properties": {
+      "limit": {},
+      "cursor": {}
+    }
+  }
+}

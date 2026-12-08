@@ -1,0 +1,14 @@
+{
+  "action": "resume_deployment",
+  "tool": "manage_deployment",
+  "title": "Resume a suspended app",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {}
+    },
+    "required": [
+      "deployment_id"
+    ]
+  }
+}

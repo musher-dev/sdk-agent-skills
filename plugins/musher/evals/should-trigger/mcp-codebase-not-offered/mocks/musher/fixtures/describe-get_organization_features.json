@@ -1,0 +1,9 @@
+{
+  "action": "get_organization_features",
+  "tool": "read_account",
+  "title": "Get the offerings on for an organization",
+  "params": {
+    "type": "object",
+    "properties": {}
+  }
+}

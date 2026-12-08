@@ -1,0 +1,18 @@
+{
+  "action": "list_deployment_activity",
+  "tool": "read_deployments",
+  "title": "List a deployed app's activity timeline",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "cursor": {},
+      "limit": {},
+      "event_kind": {},
+      "node": {}
+    },
+    "required": [
+      "deployment_id"
+    ]
+  }
+}

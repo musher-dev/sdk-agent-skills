@@ -1,0 +1,31 @@
+{
+  "action": "deploy_codebase",
+  "tool": "manage_codebases",
+  "title": "Deploy a codebase as an app, with no build",
+  "params": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "codebaseId": {},
+          "runtime": {},
+          "deploymentId": {},
+          "name": {},
+          "environmentId": {},
+          "access": {},
+          "viewerIdentity": {},
+          "computeProfile": {},
+          "dataVolume": {},
+          "variables": {}
+        },
+        "required": [
+          "codebaseId"
+        ]
+      }
+    },
+    "required": [
+      "body"
+    ]
+  }
+}
