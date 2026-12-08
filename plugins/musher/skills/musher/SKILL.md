@@ -23,7 +23,7 @@ compatibility: >-
   0.4.1 or later, Docker or BuildKit, and a container registry to push to.
 metadata:
   author: musher-dev
-  version: "0.3.2" # x-release-please-version
+  version: "0.4.2" # x-release-please-version
   homepage: https://docs.musher.dev/
 ---
 
@@ -32,7 +32,8 @@ metadata:
 Musher runs containers and open-source apps as **deployments** with HTTPS URLs, persistent volumes and logs. You can
 reach it three ways: the `musher` CLI, the HTTP API at `https://api.musher.dev`, and the Console at
 `https://console.musher.dev`, where a person signs in. A session that has Musher's MCP server connected reaches the
-same operations as tools.
+same operations as tools. The server describes itself as: "Deploy, fix and run apps on Musher: catalog apps,
+blueprints, logs, secrets and AI gateways."
 
 ## Rules that always apply
 
@@ -58,10 +59,10 @@ same operations as tools.
 
 | The user wants | Route | Read |
 | --- | --- | --- |
-| Anything below, when the session has Musher's MCP tools (`deploy_blueprint`, `get_deployment`, …) | The tools | `references/mcp.md` |
-| An app from the Catalog (n8n, Open WebUI, LiteLLM, OpenClaw, …) | API `deployments:cloneFromListing`; or, with the MCP tools, `clone_deployment_from_listing` | `references/catalog.md`, `references/mcp.md` |
-| A small tool or page you write yourself (a dashboard, a form, a small API), with the MCP tools | A codebase: `create_codebase` → `write_codebase_files` → `deploy_codebase` | `references/codebase.md` |
-| Their own image (`ghcr.io/…:tag`) | CLI `musher deploy --image`; or, with the MCP tools, `create_component` → `create_blueprint` → `deploy_blueprint`; or the API with a blueprint | `references/deploy-own-app.md`, `references/mcp.md` |
+| Anything below, when the session has Musher's MCP tools (`find_apps`, `deploy_app`, `read_deployments`, …) | The tools | `references/mcp.md` |
+| An app from the Catalog (n8n, Open WebUI, LiteLLM, OpenClaw, …) | API `deployments:cloneFromListing`; or, with the MCP tools, `deploy_app(action=clone_deployment_from_listing)` | `references/catalog.md`, `references/mcp.md` |
+| A small tool or page you write yourself (a dashboard, a form, a small API), with the MCP tools | A codebase: `edit_codebase(action=create_codebase)` → `edit_codebase(action=write_codebase_files)` → `manage_codebases(action=deploy_codebase)`, where the organization has them | `references/codebase.md` |
+| Their own image (`ghcr.io/…:tag`) | CLI `musher deploy --image`; or, with the MCP tools, `edit_component(action=create_component)` → `edit_blueprint(action=create_blueprint)` → `deploy_app(action=deploy_blueprint)`; or the API with a blueprint | `references/deploy-own-app.md`, `references/mcp.md` |
 | Their own repository or Dockerfile, built and deployed | CLI `musher init` + `musher deploy` | `references/deploy-own-app.md` |
 | A multi-service app, or a change to a Catalog app | A blueprint | `references/blueprints.md` |
 | Status, logs, restart, rollback, suspend, idle stop | CLI or API; or the MCP tools | `references/operate.md` |
@@ -76,8 +77,11 @@ or the API instead.
 ## Preflight, in this order
 
 0. **Tools.** If the session has Musher's MCP tools, use them and skip the key: follow `references/mcp.md`. A client
-   may show a tool with a prefix, such as `mcp__musher__get_deployment`, so match the name's end. Steps 2 and 3
-   still apply, through `list_organizations` and the tools' answers.
+   may show a tool with a prefix, such as `mcp__musher__read_deployments`, so match the name's end. Each tool takes
+   an `action`, one of the actions its description lists, and that action's arguments in `params`; this skill writes
+   that as `tool(action=name)`. **Don't guess an action's parameters:** call `describe_action` with the action's name
+   first. The tools act in the one organization the person chose when they connected, so step 2 is done; step 3
+   still applies, through the tools' answers.
 1. **Key**, for the API and the CLI. `MUSHER_API_KEY` is set. If it isn't, and there are no tools, offer the user
    both ways in, then stop until one is ready:
    - connect Musher's MCP server, which signs in through the browser and needs no key

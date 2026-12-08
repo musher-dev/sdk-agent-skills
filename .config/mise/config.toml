@@ -19,6 +19,9 @@ min_version = "2026.9.12"
 # Reads the types and scopes out of committed.toml for the title check.
 "aqua:mikefarah/yq" = "4.53.6"
 
+# Runs the Taskfile, which CI calls for deps:check (DEPS-09).
+"aqua:go-task/task" = "3.54.0"
+
 # The skill checks: skills-ref (the Agent Skills validator) runs through uvx,
 # and the skills CLI through npx.
 python = "3.13.15"

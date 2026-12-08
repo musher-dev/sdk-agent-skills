@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.4.2](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.1...v0.4.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **plugin:** word the wall time as final when only the report's job runs ([#30](https://github.com/musher-dev/sdk-agent-skills/issues/30)) ([4c7c2a8](https://github.com/musher-dev/sdk-agent-skills/commit/4c7c2a832b5d4277ea98f079b99abb64c9ef53b7))
+
+## [0.4.1](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.0...v0.4.1) (2026-12-08)
+
+
+### Features
+
+* **plugin:** add the ci-timing plugin, a per-pull-request CI timing report ([#27](https://github.com/musher-dev/sdk-agent-skills/issues/27)) ([3ecb677](https://github.com/musher-dev/sdk-agent-skills/commit/3ecb6778322ca775b608fefef1262d65119f17e3))
+
+## [0.4.0](https://github.com/musher-dev/sdk-agent-skills/compare/v0.3.2...v0.4.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* **skill:** the skill no longer names the per-operation MCP tools (list_deployments, deploy_blueprint, ...), which the server refuses since platform-api 38.0.0. An agent following an older skill against the current server calls tools that no longer exist.
+
+### Features
+
+* **skill:** call Musher's MCP outcome tools by action (WP-24) ([#24](https://github.com/musher-dev/sdk-agent-skills/issues/24)) ([67a5b45](https://github.com/musher-dev/sdk-agent-skills/commit/67a5b45057431cbb86a041974ba2c5f4f9ba4eb1))
+
+
+### Bug Fixes
+
+* **skill:** state no dollar amount in the billing reference (WP-21) ([#20](https://github.com/musher-dev/sdk-agent-skills/issues/20)) ([c440492](https://github.com/musher-dev/sdk-agent-skills/commit/c44049275f13dafdf893481d8b38acefcdcb690e))
+
 ## [0.3.2](https://github.com/musher-dev/sdk-agent-skills/compare/v0.3.1...v0.3.2) (2026-11-23)
 
 

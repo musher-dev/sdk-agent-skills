@@ -1,0 +1,14 @@
+{
+  "action": "get_deployment_by_name",
+  "tool": "read_deployments",
+  "title": "Get a deployed app by its name",
+  "params": {
+    "type": "object",
+    "properties": {
+      "name": {}
+    },
+    "required": [
+      "name"
+    ]
+  }
+}

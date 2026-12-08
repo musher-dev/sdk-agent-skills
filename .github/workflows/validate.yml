@@ -82,22 +82,30 @@ jobs:
         with:
           version: 2026.9.12
 
-      # The checks `task test` runs: size, links and manifest agreement, the MCP
-      # tool names against the server's public reference, the Agent Skills
-      # reference validator, and the skills CLI's own discovery.
-      - name: Check the skill's size, links and manifests
+      # The checks `task test` runs: size, links and manifest agreement for
+      # every plugin and skill; for the musher plugin, the MCP tools and actions
+      # against the published list and the committed contract snapshot, and the
+      # eval mocks generated from that snapshot; the Agent Skills reference
+      # validator and the skills CLI's own discovery, for every skill.
+      - name: Check every skill's size, links and manifests
         run: python3 -I scripts/check_skill.py
 
-      - name: Check every MCP tool the skill names still exists
+      - name: Check every MCP tool and action the musher skill and its evals name
         run: python3 -I scripts/check_mcp_tools.py
 
-      - name: Validate the skill against the Agent Skills specification
-        run: uvx --from skills-ref@0.1.1 agentskills validate plugins/musher/skills/musher
+      - name: Check the eval mocks match the MCP contract snapshot
+        run: python3 -I scripts/gen_eval_mocks.py --check
 
-      - name: Discover the skill as the skills CLI does
-        env:
-          DISABLE_TELEMETRY: "1"
-        run: npx -y skills@1.8.1 add . --list | tee /tmp/skills.txt && grep -q 'musher' /tmp/skills.txt
+      # DEPS-09: the vendored platform-api contracts are the files their release
+      # record lists, at the version .repo/dependencies.toml pins.
+      - name: Verify the vendored contracts
+        run: task deps:check
+
+      - name: Validate every skill against the Agent Skills specification
+        run: task skills:validate
+
+      - name: List every skill as the skills CLI discovers it
+        run: task skills:discover
 
   required:
     name: Validate / Required

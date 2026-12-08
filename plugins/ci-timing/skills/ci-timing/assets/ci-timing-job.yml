@@ -1,0 +1,113 @@
+# An example: the two jobs the ci-timing skill adds to a repository's pull
+# request workflow. Merge them into that workflow's `jobs:`; don't add this as
+# a workflow of its own. It assumes the skill's scripts are copied to
+# .github/ci-timing/ (ci_timing.py, sticky_comment.py, check_step_names.py and
+# step-verbs.json), and that the workflow already ends in an aggregate job,
+# here `required`, that needs every other job.
+#
+# Pin each action to a full commit SHA your repository has reviewed; the SHAs
+# below are the releases named in their comments.
+
+name: Validate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Your existing jobs go here, then the aggregate job they all feed.
+
+  step-names:
+    name: Step names
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # PyYAML is the check's one dependency. Install it the way the repository
+      # installs its other tools (uv, pip, mise). This example runs the script
+      # with uv, which reads the dependency from the script's own header; add
+      # a step that installs uv first if the repository has none.
+      - name: Check every step's name starts with a step verb
+        run: uv run --script .github/ci-timing/check_step_names.py
+
+  # Your existing aggregate job, shown here only so the example is complete.
+  required:
+    name: Required
+    if: always()
+    needs: [step-names]  # and every other job
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e 'all(.[]; .result == "success")' <<<"$RESULTS"
+
+  ci-timing:
+    name: CI timing
+    # After the aggregate job, so every other job of this run has finished.
+    # always(): a job whose needs failed is otherwise skipped, and a failed run
+    # is the one most worth timing.
+    needs: [required]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read          # list the commit's runs and their jobs
+      contents: read         # check out the scripts
+      pull-requests: write   # post and update the one report comment
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci-timing
+
+      # The head commit, not github.sha: on pull_request, github.sha is the
+      # merge commit GitHub made, which the runs of the head do not carry.
+      - name: Report where this pull request's CI time went
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          WORKFLOW: ${{ github.workflow }}
+        run: |
+          python3 .github/ci-timing/ci_timing.py --repo "$REPO" --sha "$SHA" --pr "$PR" \
+            --workflow "$WORKFLOW" --self-job "CI timing" \
+            --phases .github/ci-timing/step-verbs.json --out ci-timing
+          cat ci-timing/comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      # archive: false uploads the one file unzipped, so a signed-in reader
+      # opens it in the browser. The artifact is named after the file.
+      - name: Upload the report page
+        id: page
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          path: ci-timing/ci-timing.html
+          archive: false
+          retention-days: 30
+
+      - name: Upload the timing record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ci-timing-record
+          path: ci-timing/ci-timing.json
+          retention-days: 30
+
+      - name: Comment the report on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PAGE_URL: ${{ steps.page.outputs.artifact-url }}
+        run: |
+          python3 .github/ci-timing/sticky_comment.py --repo "$REPO" --pr "$PR" \
+            --body ci-timing/comment.md --page-url "$PAGE_URL"

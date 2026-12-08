@@ -1,8 +1,9 @@
 name: Maintain Dependency Badges
 
-# Keeps the README's currency badge fresh (engineering-conventions EC-0033,
-# DEPS-16): it shows whether the engineering-conventions pin in
-# .config/mise/config.toml is that release line's newest. The reusable workflow
+# Keeps the README's currency badges fresh (engineering-conventions EC-0033,
+# DEPS-15, DEPS-16): they show whether the engineering-conventions pin in
+# .config/mise/config.toml, and the platform-api pin in
+# .repo/dependencies.toml, are their release lines' newest. The reusable workflow
 # renders it and force-pushes it to the orphan `badges` branch, only when it
 # changed. Nothing opens a pull request: a person reads a yellow or orange
 # badge and moves the pin in a pull request of their own
@@ -10,8 +11,9 @@ name: Maintain Dependency Badges
 # dispatch turns the badge sooner than the schedule; a pin change merging turns
 # it at once.
 #
-# engineering-conventions is public, so the job's own token reads its releases
-# and no App secret is passed.
+# platform-api is private, so its releases are read with a token from the
+# release App, whose client ID is the RELEASE_APP_CLIENT_ID variable and whose
+# key is the secret passed below (GHA-52).
 
 on:
   schedule:
@@ -20,7 +22,7 @@ on:
     types: [dependency-released]
   push:
     branches: [main]
-    paths: [.config/mise/config.toml]
+    paths: [.config/mise/config.toml, .repo/dependencies.toml]
   workflow_dispatch:
 
 permissions: {}
@@ -35,3 +37,5 @@ jobs:
     permissions:
       contents: write  # push the badges branch
     uses: musher-dev/engineering-conventions/.github/workflows/reusable-maintain-dependency-badges.yml@4b9f76e22cb05f962b54de73af03470243ac2759  # v0.9.7
+    secrets:
+      release-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

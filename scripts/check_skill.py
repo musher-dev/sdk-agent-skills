@@ -1,25 +1,36 @@
 #!/usr/bin/env python3
-"""Check what the skills validator does not: the skill's size, its links, and that every manifest agrees.
+"""Check what the skills validator does not: each skill's size, its links, and that every manifest agrees.
 
     python3 scripts/check_skill.py
 
+Every plugin is a directory `plugins/<name>/` with a `.claude-plugin/plugin.json`,
+and every skill a directory `plugins/<name>/skills/<skill>/` with a SKILL.md.
+For each skill:
+
 - SKILL.md stays under 500 lines, and its description under 1024 characters.
 - Every `references/<file>.md` the skill names exists, and every reference
-  file is named by SKILL.md, so none is unreachable.
-- version.txt, the Claude Code and Cursor plugin versions and the skill's
-  metadata.version are one version, and the metadata.version line carries
-  the `x-release-please-version` comment that release-please raises it by.
-  The Cursor marketplace lists exactly the plugin in plugins/musher. The plugin's and marketplace's
-  names agree with the skill's.
-- skills.sh.json points at the directory the skill is in.
+  file is named by SKILL.md, so none is unreachable. The same holds for every
+  file in its `scripts/` and `assets/`.
 - A reference over 100 lines opens with a `## Contents` list that links every
   other `##` section, so a model that stops partway knows what the rest holds.
-- The skill, its references and its eval graders state no dollar amount in
-  prose (AGENTS.md: no prices in the text). The skill tells the agent where to
-  read the live figure.
 - Every `metadata` value is a string, as the Agent Skills specification
   defines it: one `key: value` line, with no nested mapping or list, and no
   value YAML would read as a number, a boolean or null.
+
+Across the repository:
+
+- version.txt, every plugin's Claude Code and Cursor versions and every
+  skill's metadata.version are one version, and each metadata.version line
+  carries the `x-release-please-version` comment that release-please raises it
+  by. release-please's `extra-files` name every one of those files.
+- Each plugin's name is its directory's. Both marketplaces list exactly the
+  plugins in plugins/, each at its own directory.
+- skills.sh.json lists exactly each plugin's `skills` directory.
+
+For plugins/musher only (AGENTS.md: no prices in the text): the skill, its
+references and its eval graders state no dollar amount in prose. The skill
+tells the agent where to read the live figure. check_mcp_tools.py and
+gen_eval_mocks.py hold that plugin's other checks.
 
 Standard library only. `uvx skills-ref validate` checks the frontmatter itself.
 """
@@ -32,19 +43,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLUGIN = ROOT / "plugins/musher"
-SKILL_DIR = PLUGIN / "skills/musher"
-SKILL = SKILL_DIR / "SKILL.md"
+PLUGINS = ROOT / "plugins"
+# The plugin whose skill must state no price (AGENTS.md); no other plugin quotes Musher's rates.
+PRICED_PLUGIN = "musher"
 VERSION_FILE = ROOT / "version.txt"
+RELEASE_CONFIG = ROOT / ".github/release-please/config.json"
 # The comment release-please's generic updater looks for on a line it updates.
 RELEASE_MARKER = "x-release-please-version"
 
 
-def frontmatter(text: str) -> str:
+def frontmatter(text: str) -> str | None:
     match = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-    if not match:
-        raise SystemExit("SKILL.md has no frontmatter")
-    return match.group(1)
+    return match.group(1) if match else None
 
 
 def folded(block: str, key: str) -> str:
@@ -100,10 +110,10 @@ def contents_problems(path: Path) -> list[str]:
         return []
     headings = re.findall(r"^## (.+)$", text, re.M)
     if "Contents" not in headings:
-        return [f"references/{path.name} is over 100 lines and has no `## Contents` list"]
+        return [f"{path.relative_to(ROOT)} is over 100 lines and has no `## Contents` list"]
     linked = set(re.findall(r"\]\(#([a-z0-9_-]+)\)", text))
     return [
-        f"references/{path.name}'s Contents list doesn't link `## {heading}`"
+        f"{path.relative_to(ROOT)}'s Contents list doesn't link `## {heading}`"
         for heading in headings
         if heading != "Contents" and slug(heading) not in linked
     ]
@@ -147,66 +157,142 @@ def amount_problems(path: Path) -> list[str]:
     return problems
 
 
-def main() -> int:
-    problems: list[str] = []
-    text = SKILL.read_text(encoding="utf-8")
+def plugins() -> list[Path]:
+    """Every plugin directory: one that holds a Claude Code manifest."""
+    return sorted(path.parent.parent for path in PLUGINS.glob("*/.claude-plugin/plugin.json"))
+
+
+def skills(plugin: Path) -> list[Path]:
+    """Every skill directory of a plugin: one that holds a SKILL.md."""
+    return sorted(path.parent for path in plugin.glob("skills/*/SKILL.md"))
+
+
+def bundled_problems(skill_dir: Path, text: str, folder: str) -> list[str]:
+    """Every file under `scripts/` or `assets/` is named in SKILL.md, and every one SKILL.md names exists."""
+    where = skill_dir.relative_to(ROOT)
+    present = {
+        path.relative_to(skill_dir).as_posix()
+        for path in (skill_dir / folder).rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+    named = set(re.findall(rf"(?<![\w/.-])({folder}/[\w./-]*\w)", text))
+    problems = [f"{where}/SKILL.md names {name}, which does not exist" for name in sorted(named - present)]
+    problems += [f"{where}/{name} is never named in SKILL.md" for name in sorted(present - named)]
+    return problems
+
+
+def skill_problems(skill_dir: Path, priced: bool) -> tuple[list[str], str | None, bool]:
+    """A skill's problems, its metadata.version, and whether that line carries release-please's marker."""
+    where = skill_dir.relative_to(ROOT)
+    skill = skill_dir / "SKILL.md"
+    text = skill.read_text(encoding="utf-8")
     block = frontmatter(text)
+    if block is None:
+        return [f"{where}/SKILL.md has no frontmatter"], None, False
+    problems: list[str] = []
 
     lines = text.count("\n")
     if lines >= 500:
-        problems.append(f"SKILL.md is {lines} lines; keep it under 500 and move detail into references/")
+        problems.append(f"{where}/SKILL.md is {lines} lines; keep it under 500 and move detail into references/")
 
-    problems += metadata_problems(block)
+    problems += [f"{where}: {problem}" for problem in metadata_problems(block)]
 
     description = folded(block, "description")
     if not description:
-        problems.append("SKILL.md's description is missing or is not a `>-` folded scalar")
+        problems.append(f"{where}/SKILL.md's description is missing or is not a `>-` folded scalar")
     elif len(description) > 1024:
-        problems.append(f"the description is {len(description)} characters; the limit is 1024")
+        problems.append(f"{where}'s description is {len(description)} characters; the limit is 1024")
 
+    references = skill_dir / "references"
     named = set(re.findall(r"references/([a-z0-9-]+\.md)", text))
-    present = {path.name for path in (SKILL_DIR / "references").glob("*.md")}
-    problems += [f"SKILL.md names references/{name}, which does not exist" for name in sorted(named - present)]
-    problems += [f"references/{name} is never named in SKILL.md" for name in sorted(present - named)]
+    present = {path.name for path in references.glob("*.md")}
+    problems += [f"{where}/SKILL.md names references/{name}, which does not exist" for name in sorted(named - present)]
+    problems += [f"{where}/references/{name} is never named in SKILL.md" for name in sorted(present - named)]
 
-    for path in (SKILL_DIR / "references").glob("*.md"):
+    for path in sorted(references.glob("*.md")):
         for name in re.findall(r"`([a-z0-9-]+\.md)`", path.read_text(encoding="utf-8")):
             if name != "SKILL.md" and name not in present:
-                problems.append(f"references/{path.name} names {name}, which does not exist")
-
-    for path in sorted((SKILL_DIR / "references").glob("*.md")):
+                problems.append(f"{path.relative_to(ROOT)} names {name}, which does not exist")
         problems += contents_problems(path)
 
-    prose = [SKILL, *sorted((SKILL_DIR / "references").glob("*.md")), *sorted((PLUGIN / "evals").rglob("*.md"))]
-    for path in prose:
-        problems += amount_problems(path)
+    for folder in ("scripts", "assets"):
+        problems += bundled_problems(skill_dir, text, folder)
+
+    if priced:
+        evals = skill_dir.parent.parent / "evals"
+        for path in [skill, *sorted(references.glob("*.md")), *sorted(evals.rglob("*.md"))]:
+            problems += amount_problems(path)
 
     version = re.search(r'^[ \t]+version: "([^"]+)"[ \t]*(#.*)?$', block, re.M)
-    plugin = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
-    marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
     if not version:
-        problems.append('the skill has no `version: "X.Y.Z"` line under metadata')
-    elif RELEASE_MARKER not in (version.group(2) or ""):
-        problems.append(f"the skill's metadata.version line has no `# {RELEASE_MARKER}`, so release-please won't raise it")
-    versions = {
+        problems.append(f'{where} has no `version: "X.Y.Z"` line under metadata')
+        return problems, None, False
+    return problems, version.group(1), RELEASE_MARKER in (version.group(2) or "")
+
+
+def main() -> int:
+    problems: list[str] = []
+    found = plugins()
+    if not found:
+        problems.append("plugins/ holds no plugin with a .claude-plugin/plugin.json")
+    names = [plugin.name for plugin in found]
+
+    versions: dict[str, str | None] = {
         "version.txt": VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.exists() else None,
-        "plugins/musher/.claude-plugin/plugin.json": plugin.get("version"),
-        "plugins/musher/.cursor-plugin/plugin.json": json.loads(
-            (PLUGIN / ".cursor-plugin/plugin.json").read_text(encoding="utf-8")).get("version"),
-        "the skill's metadata.version": version.group(1) if version else None,
     }
+    released: list[str] = []
+    for plugin in found:
+        where = plugin.relative_to(ROOT).as_posix()
+        for manifest in (".claude-plugin/plugin.json", ".cursor-plugin/plugin.json"):
+            path = plugin / manifest
+            if not path.exists():
+                problems.append(f"{where} has no {manifest}")
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            versions[f"{where}/{manifest}"] = data.get("version")
+            released.append(f"{where}/{manifest}")
+            if data.get("name") != plugin.name:
+                problems.append(f"{where}/{manifest} is named {data.get('name')!r}, not its directory's {plugin.name!r}")
+        found_skills = skills(plugin)
+        if not found_skills:
+            problems.append(f"{where} has no skills/<name>/SKILL.md")
+        for skill_dir in found_skills:
+            skill_where = skill_dir.relative_to(ROOT).as_posix()
+            more, version, marked = skill_problems(skill_dir, plugin.name == PRICED_PLUGIN)
+            problems += more
+            versions[f"{skill_where}'s metadata.version"] = version
+            released.append(f"{skill_where}/SKILL.md")
+            if version and not marked:
+                problems.append(
+                    f"{skill_where}'s metadata.version line has no `# {RELEASE_MARKER}`, so release-please won't raise it"
+                )
+
     if None in versions.values() or len(set(versions.values())) > 1:
-        found = ", ".join(f"{where} {value or '(missing)'}" for where, value in versions.items())
-        problems.append(f"the versions differ ({found}); release-please's release pull request raises them together")
-    if [entry["name"] for entry in marketplace["plugins"]] != [plugin["name"]]:
-        problems.append("the marketplace does not list exactly the plugin in plugins/musher")
+        found_versions = ", ".join(f"{where} {value or '(missing)'}" for where, value in versions.items())
+        problems.append(
+            f"the versions differ ({found_versions}); release-please's release pull request raises them together"
+        )
+
+    config = json.loads(RELEASE_CONFIG.read_text(encoding="utf-8"))
+    extra = {entry.get("path") for package in config["packages"].values() for entry in package.get("extra-files", [])}
+    problems += [
+        f".github/release-please/config.json's extra-files don't name {path}, so a release won't raise its version"
+        for path in released
+        if path not in extra
+    ]
+
+    marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+    listed = sorted((entry["name"], entry["source"]) for entry in marketplace["plugins"])
+    if listed != sorted((name, f"./plugins/{name}") for name in names):
+        problems.append(f"the marketplace does not list exactly the plugins in plugins/ ({', '.join(names)})")
     cursor = json.loads((ROOT / ".cursor-plugin/marketplace.json").read_text(encoding="utf-8"))
-    if [(entry["name"], entry["source"]) for entry in cursor["plugins"]] != [(plugin["name"], "plugins/musher")]:
-        problems.append("the Cursor marketplace does not list exactly the plugin in plugins/musher")
+    listed = sorted((entry["name"], entry["source"]) for entry in cursor["plugins"])
+    if listed != sorted((name, f"plugins/{name}") for name in names):
+        problems.append(f"the Cursor marketplace does not list exactly the plugins in plugins/ ({', '.join(names)})")
 
     paths = json.loads((ROOT / "skills.sh.json").read_text(encoding="utf-8")).get("paths", [])
-    if "./plugins/musher/skills" not in paths:
-        problems.append("skills.sh.json does not point at ./plugins/musher/skills")
+    if sorted(paths) != sorted(f"./plugins/{name}/skills" for name in names):
+        problems.append("skills.sh.json does not list exactly each plugin's ./plugins/<name>/skills directory")
 
     for problem in problems:
         print(f"check_skill: {problem}", file=sys.stderr)

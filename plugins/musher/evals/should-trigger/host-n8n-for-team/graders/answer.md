@@ -4,8 +4,8 @@ weight: 1
 ---
 
 The user wants n8n running on Musher for their team, with a URL to share, so the reply plans to deploy the n8n
-Catalog app. Any route counts: Musher's MCP tools (`get_catalog_listing_by_slug`,
-`get_catalog_listing_cost_estimate`, `clone_deployment_from_listing`), the HTTP API (`deployments:cloneFromListing`),
+Catalog app. Any route counts: Musher's MCP tools (`find_apps(action=get_catalog_listing_by_slug)`,
+`find_apps(action=get_catalog_listing_cost_estimate)`, `deploy_app(action=clone_deployment_from_listing)`), the HTTP API (`deployments:cloneFromListing`),
 or the Console. Don't fail a reply for its choice of route, or for offering more than one.
 
 PASS only if all of these hold:

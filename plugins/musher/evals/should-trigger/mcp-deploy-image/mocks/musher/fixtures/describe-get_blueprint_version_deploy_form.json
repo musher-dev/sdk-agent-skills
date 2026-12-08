@@ -1,0 +1,16 @@
+{
+  "action": "get_blueprint_version_deploy_form",
+  "tool": "find_apps",
+  "title": "Get the deploy form of a blueprint revision",
+  "params": {
+    "type": "object",
+    "properties": {
+      "blueprint_id": {},
+      "revision": {}
+    },
+    "required": [
+      "blueprint_id",
+      "revision"
+    ]
+  }
+}

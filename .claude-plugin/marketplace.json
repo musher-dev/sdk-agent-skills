@@ -5,7 +5,7 @@
     "url": "https://musher.dev"
   },
   "metadata": {
-    "description": "Musher's plugins for coding agents: deploy and operate apps, containers and self-hosted AI tools on Musher."
+    "description": "Musher's plugins for coding agents: deploy and operate apps on Musher, and report where a pull request's CI time went. Install all of them or only the one you need."
   },
   "plugins": [
     {
@@ -14,6 +14,13 @@
       "description": "Deploy and operate apps, containers and Catalog tools (n8n, Open WebUI, LiteLLM, OpenClaw and more) on Musher.",
       "category": "deployment",
       "keywords": ["musher", "deploy", "hosting", "self-hosted", "paas", "n8n", "open-webui", "litellm", "openclaw"]
+    },
+    {
+      "name": "ci-timing",
+      "source": "./plugins/ci-timing",
+      "description": "Add a per-pull-request CI timing report to a GitHub Actions repository: a sticky comment and a static page showing where the time went, by job, phase and critical path.",
+      "category": "development",
+      "keywords": ["ci", "github-actions", "pull-requests", "timing"]
     }
   ]
 }
