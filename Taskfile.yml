@@ -52,7 +52,8 @@ tasks:
     cmds:
       - |
         set -euo pipefail
-        listed="$(npx -y skills@1.8.1 add . --list 2>&1)"
+        # The CLI colours its output on a runner; match the names without the escape codes.
+        listed="$(npx -y skills@1.8.1 add . --list 2>&1 | sed -E $'s/\x1b\\[[0-9;?]*[A-Za-z]//g')"
         printf '%s\n' "$listed"
         missing=0
         for skill in plugins/*/skills/*/SKILL.md; do
