@@ -76,7 +76,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Container, Iterable, Mapping, Sequence
 
 SCHEMA_VERSION: Final = 1
 JSON_FILE: Final = "ci-timing.json"
@@ -837,6 +837,26 @@ def _phase_totals(runs: Iterable[Run]) -> dict[str, list[int]]:
     return totals
 
 
+def _unfinished(run: Run) -> list[str]:
+    names = [job.name for job in run.jobs if job.executed and not job.finished]
+    names += [job.name for job in run.jobs if job.status != "completed" and not job.executed]
+    return names
+
+
+def final_walls(collection: Collection) -> frozenset[str]:
+    """The runs whose wall is final though GitHub still calls them running: only this report's own job is unfinished.
+
+    The record's ``wall_complete`` keeps its meaning (the run completed); this is for the wording alone.
+    """
+    if collection.self_job is None:
+        return frozenset()
+    return frozenset(
+        str(run.run_id)
+        for run in collection.runs
+        if run.status != "completed" and _unfinished(run) == [collection.self_job]
+    )
+
+
 def _data_quality(collection: Collection) -> dict[str, object]:
     issues: list[dict[str, object]] = [
         {
@@ -848,10 +868,7 @@ def _data_quality(collection: Collection) -> dict[str, object]:
     unclassified: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     overlapped = 0
     for run in collection.runs:
-        unfinished = [job.name for job in run.jobs if job.executed and not job.finished]
-        unfinished += [
-            job.name for job in run.jobs if job.status != "completed" and not job.executed
-        ]
+        unfinished = _unfinished(run)
         if unfinished:
             own = collection.self_job is not None and unfinished == [collection.self_job]
             issues.append(
@@ -1105,13 +1122,13 @@ def duration(total: int | None) -> str:
     return f"{secs}s"
 
 
-def comment(record: Mapping[str, object]) -> str:
+def comment(record: Mapping[str, object], final: Container[str] = ()) -> str:
     """The sticky comment: headline numbers, time by phase, the critical path and the page's link."""
     summary = _mapping(record["summary"])
     sha = str(record["vcs.ref.head.revision"])[:7]
     lines = [COMMENT_MARKER, f"### CI timing for `{sha}`", ""]
     wall = duration(_int(summary.get("wall_seconds")))
-    if not summary.get("wall_complete"):
+    if not summary.get("wall_complete") and record.get("primary_run_id") not in final:
         wall += " so far"
     lines.append(
         f"**Wall** {wall} · **Job time** {duration(_int(summary.get('job_seconds')))} · "
@@ -1225,10 +1242,11 @@ def _e(text: object) -> str:
     return html.escape(str(text), quote=True)
 
 
-def _tiles(record: Mapping[str, object]) -> str:
+def _tiles(record: Mapping[str, object], final: Container[str] = ()) -> str:
     summary = _mapping(record["summary"])
     total = _mapping(record.get("pull_request_total"))
-    wall_note = "" if summary.get("wall_complete") else " so far"
+    settled = summary.get("wall_complete") or record.get("primary_run_id") in final
+    wall_note = "" if settled else " so far"
     tiles = [
         (
             duration(_int(summary.get("wall_seconds"))) + wall_note,
@@ -1406,7 +1424,10 @@ def _legend(order: Sequence[str], slots: Mapping[str, str]) -> str:
 
 
 def _runs_section(
-    record: Mapping[str, object], slots: Mapping[str, str], order: Sequence[str]
+    record: Mapping[str, object],
+    slots: Mapping[str, str],
+    order: Sequence[str],
+    final: Container[str] = (),
 ) -> str:
     parts = [_legend(order, slots)]
     for run in _list(record["runs"]):
@@ -1419,7 +1440,7 @@ def _runs_section(
             else ""
         )
         wall = duration(_int(row.get("wall_seconds"))) + (
-            "" if row.get("wall_complete") else " so far"
+            "" if row.get("wall_complete") or row["cicd.pipeline.run.id"] in final else " so far"
         )
         parts.append(
             f"<details{' open' if primary else ''}><summary>{_e(row['cicd.pipeline.name'])} — "
@@ -1494,7 +1515,7 @@ def _quality_section(record: Mapping[str, object]) -> str:
     return f"<p>{verdict}</p><ul>{issues}</ul>{table}"
 
 
-def render_html(record: Mapping[str, object]) -> str:
+def render_html(record: Mapping[str, object], final: Container[str] = ()) -> str:
     """One self-contained page: inline CSS and SVG, ``<details>`` to drill down, no script and no external file.
 
     GitHub documents an artifact uploaded with ``archive: false`` as viewable in the browser for "simple HTML
@@ -1508,9 +1529,9 @@ def render_html(record: Mapping[str, object]) -> str:
     change = record.get("vcs.change.id")
     title = f"CI timing for {sha[:7]}" + (f" (#{change})" if change else "")
     sections = [
-        ("Headline", _tiles(record)),
+        ("Headline", _tiles(record, final)),
         ("Critical path", _path_section(record)),
-        ("Job waterfall", _runs_section(record, slots, order)),
+        ("Job waterfall", _runs_section(record, slots, order, final)),
         ("Time by phase", _phase_section(record, slots)),
         ("Slowest steps", _slowest_section(record, slots)),
         ("Data quality", _quality_section(record)),
@@ -1525,13 +1546,13 @@ def render_html(record: Mapping[str, object]) -> str:
     )
 
 
-def write_outputs(record: Mapping[str, object], out: Path) -> None:
+def write_outputs(record: Mapping[str, object], out: Path, final: Container[str] = ()) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / JSON_FILE).write_text(
         json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    (out / HTML_FILE).write_text(render_html(record), encoding="utf-8")
-    (out / COMMENT_FILE).write_text(comment(record), encoding="utf-8")
+    (out / HTML_FILE).write_text(render_html(record, final), encoding="utf-8")
+    (out / COMMENT_FILE).write_text(comment(record, final), encoding="utf-8")
 
 
 def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -1595,7 +1616,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             source, args.repo, args.sha, phases, args.pr, args.workflow, args.self_job
         )
         record = build_record(collection, datetime.now(UTC))
-        write_outputs(record, args.out)
+        write_outputs(record, args.out, final_walls(collection))
         if isinstance(source, Recorder) and args.record is not None:
             source.write(args.record)
     except CiTimingError as error:
