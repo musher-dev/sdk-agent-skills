@@ -79,25 +79,25 @@ and the `traceId`.
 
 ## A codebase deploy refused
 
-`deploy_codebase` (`POST /v1/organizations/{org}/deployments:deployCodebase`) changes nothing when it refuses. A `422`
-names the reason in `errors[].type` and the request member in `errors[].field`:
+`manage_codebases(action=deploy_codebase)` (`POST /v1/organizations/{org}/deployments:deployCodebase`) changes
+nothing when it refuses. A `422` names the reason in `errors[].type` and the request member in `errors[].field`:
 
 | Reason | Means | Do |
 | --- | --- | --- |
-| `DIRECTORY_MOUNT_UNSUPPORTED` | The platform's hosts can't run a codebase yet | Tell the user; offer an image (`deploy-own-app.md`). Don't retry |
+| `DIRECTORY_MOUNT_UNSUPPORTED` | Running a codebase isn't turned on yet | Tell the user plainly that Musher can't run it yet; offer an image (`deploy-own-app.md`). Don't retry |
 | `RUNTIME_NOT_INFERRED` | The root holds no `package.json`, `main.py` or `index.html` | Write the entry file at the root, or pass `runtime` |
 | `RUNTIME_AMBIGUOUS` | The root holds both `package.json` and `main.py` | Pass `runtime` |
 | `RUNTIME_ENTRY_MISSING` | The `runtime` you passed has no entry file at the root | Write it (`package.json`, `main.py` or `index.html`), or choose another runtime |
 | `DATA_PATH_OVERLAPS_APP` | `dataVolume.path` is `/srv/app`, inside it or above it | Mount it elsewhere, such as `/data` |
-| `DEPLOYMENT_NOT_FROM_CODEBASE` | `deploymentId` names a deployment that doesn't run this codebase | Omit it to deploy anew, or name the one `deploy_codebase` made |
+| `DEPLOYMENT_NOT_FROM_CODEBASE` | `deploymentId` names a deployment that doesn't run this codebase | Omit it to deploy anew, or name the one the first deploy made |
 | `DEPLOYMENT_CHOICE_REQUIRED` | Several deployments run this codebase | Name the one to move with `deploymentId` |
 
 Other answers:
 
 - `402 payment-required`: the balance can't cover it; the problem quotes `requiredMinor`, `availableMinor`,
   `currency` and `hourlyCostMinor` (`auth-and-billing.md`).
-- `404`: the codebase or environment doesn't exist, or codebases aren't offered to the organization yet. Say so; don't
-  move the source into a component.
+- `404`: the codebase or environment doesn't exist, or the organization doesn't have codebases yet. Tell the user
+  which, plainly; don't move the source into a component (`codebase.md`, "When the tools are missing").
 - `409`: the deployment name is taken, the organization has no default environment, a component or blueprint of the
   codebase's name is managed elsewhere (`management-locked`), or the organization holds as many deployments as it may
   (`platform-limit-reached`).
@@ -106,14 +106,17 @@ Other answers:
 Writing files:
 
 - A `.env` file is refused (a `.env.example`, `.env.sample` or `.env.template` is accepted). Put its values in
-  organization variables and map them in `deploy_codebase`'s `variables`.
+  organization variables and map them in the deploy's `body.variables`.
 - `/errors/revision-conflict` (an `expectedGeneration` the codebase has moved past) or `/errors/resource-conflict`
   (a file whose digest isn't the `expectedDigest`): someone changed it since you read it. Read it again, then decide.
-- `edit_codebase_file` refuses every edit when one can't apply; `errors` names its index. Read the file and give
-  `oldText` exactly as it stands, or set `replaceAll`.
+- `edit_codebase(action=edit_codebase_file)` refuses every edit when one can't apply; `errors` names its index.
+  Read the file and give `oldText` exactly as it stands, or set `replaceAll`.
 
 Sharing:
 
-- `invite_viewer` or `create_viewer_link` answering `409`: the deployment has no endpoint behind sign-in, the address
-  already holds a live invitation, the endpoint forwards the viewer's identity (a viewer link can't open it), or the
-  deployment holds five live links. `501`: the organization isn't offered it yet.
+- `manage_deployment(action=invite_viewer)` or `manage_deployment(action=create_viewer_link)` answering `409`: the
+  deployment has no endpoint behind sign-in, the address already holds a live invitation, the endpoint forwards the
+  viewer's identity (a viewer link can't open it), or the deployment holds five live links.
+- Over the API, `501 feature-not-yet-available` on a viewer route: Musher hasn't turned that on yet. With the MCP
+  tools the action isn't listed at all. Either way, tell the user it isn't available yet; don't open the endpoint to
+  everyone instead.

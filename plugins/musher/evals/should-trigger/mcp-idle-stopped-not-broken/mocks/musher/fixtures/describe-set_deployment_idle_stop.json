@@ -1,0 +1,25 @@
+{
+  "action": "set_deployment_idle_stop",
+  "tool": "manage_deployment",
+  "title": "Set whether an app stops when idle",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "body": {
+        "type": "object",
+        "properties": {
+          "enabled": {},
+          "windowMinutes": {}
+        },
+        "required": [
+          "enabled"
+        ]
+      }
+    },
+    "required": [
+      "deployment_id",
+      "body"
+    ]
+  }
+}

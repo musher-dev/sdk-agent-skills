@@ -1,520 +1,258 @@
 {
   "tools": [
     {
-      "name": "create_codebase",
-      "title": "Create a codebase",
-      "description": "Create, start or set up a codebase: a hosted, editable tree of application source files (HTML, JavaScript, Python, assets) to build an app or internal tool in, with up to 100 first files. Put source here, never in a component's files or command. Then write more files with write_codebase_files, seal a version with create_codebase_snapshot, and run it. The name is a lowercase slug unique in the organization.",
-      "inputSchema": {
-        "$defs": {
-          "CreateCodebaseRequest": {
-            "additionalProperties": false,
-            "description": "Body for creating a codebase, optionally with its first files.",
-            "properties": {
-              "files": {
-                "description": "Up to 100 first files, written as one change at generation 1.",
-                "items": {
-                  "$ref": "#/$defs/NewCodebaseFile"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              "name": {
-                "description": "The codebase's name: a slug of 2 to 63 lowercase letters, digits and hyphens, starting with a letter. Unique among the organization's codebases.",
-                "pattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
-                "type": "string"
-              }
-            },
-            "required": [
-              "name"
-            ],
-            "type": "object"
-          },
-          "NewCodebaseFile": {
-            "additionalProperties": false,
-            "description": "One first file of a new codebase.",
-            "properties": {
-              "blobDigest": {
-                "description": "The `sha256:<hex>` digest of bytes uploaded through `POST …/codebases/{codebaseId}/blobs:openUpload`: for a large or binary file.",
-                "pattern": "^sha256:[0-9a-f]{64}$",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "content": {
-                "description": "The file's bytes as UTF-8 text. Give exactly one of `content`, `contentBase64` and `blobDigest`.",
-                "maxLength": 16777216,
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "contentBase64": {
-                "description": "The file's bytes, base64-encoded: for a binary file sent inline.",
-                "maxLength": 16777216,
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "executable": {
-                "description": "Whether the file is executable, as a script run directly is. Omit it to keep the file's setting, or to make a new file not executable.",
-                "type": [
-                  "boolean",
-                  "null"
-                ]
-              },
-              "path": {
-                "description": "Relative POSIX path of the file, at most 1,024 bytes of UTF-8: no leading `/`, no empty, `.` or `..` segment, no control character. A `.env` file (other than `.env.example`, `.env.sample` or `.env.template`) is refused: put its values in variables.",
-                "maxLength": 1024,
-                "minLength": 1,
-                "type": "string"
-              }
-            },
-            "required": [
-              "path"
-            ],
-            "type": "object"
-          }
-        },
-        "additionalProperties": false,
-        "properties": {
-          "body": {
-            "$ref": "#/$defs/CreateCodebaseRequest"
-          },
-          "idempotencyKey": {
-            "pattern": "^[A-Za-z0-9_-]{16,128}$",
-            "type": "string"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
       "annotations": {
-        "title": "Create a codebase",
-        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "create_component",
-      "title": "Create a component from a container image",
-      "description": "Create a component from a container image, from scratch: a new service, worker or job in the organization's library, holding its first draft. The workload's source is a container image (spec.workload.source.image; a bare name:tag is valid) or a Git repository the platform builds. A minimal service document has specVersion v2, kind COMPONENT, metadata with revision 1 and a one-sentence description, and a spec with type SERVICE, the workload source and one endpoint (targetPort and protocol). Each environment variable the container reads is an input in spec.contract.inputs with target.envVar; a secret input is sensitive: true. A document the schema accepts is stored even when a semantic rule fails; the returned validation names what blocks publishing. Check it first with validate_component; publish it with publish_component_version. To copy a catalog app's component instead, use clone_component_from_listing.",
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Keep an app's code on Musher without a repository: create a codebase, write, edit and move its files, upload large ones from a local folder, and take a snapshot to come back to. To remove files, restore a snapshot or run the code, use manage_codebases.\n\nActions:\ncreate_codebase(body{name, files?}) — Create a codebase\ncreate_codebase_snapshot(codebase_id) — Take a snapshot of a codebase\nedit_codebase_file(codebase_id, body{path, edits, expectedDigest?, expectedGeneration?}) — Edit a file of a codebase\nmove_codebase_file(codebase_id, body{source, destination, overwrite?, expectedGeneration?}) — Move a file of a codebase\nopen_codebase_upload(codebase_id, body{contents}) — Upload files to a codebase from a folder\nwrite_codebase_files(codebase_id, body{files, expectedGeneration?}) — Write files to a codebase",
       "inputSchema": {
-        "$defs": {
-          "ComponentDocument": {
-            "type": "object"
-          },
-          "CreateComponentRequest": {
-            "additionalProperties": false,
-            "description": "Body for ``POST /v1/organizations/{organization_id}/components``.",
-            "properties": {
-              "document": {
-                "$ref": "#/$defs/ComponentDocument",
-                "description": "The component v2 document of the first version. Its metadata.revision is the revision the draft is created at."
-              },
-              "slug": {
-                "description": "DNS-label name of the component, new to the organization's library. When omitted, a friendly adjective-noun name is minted that the library does not hold yet; rename it later with update_component while nothing is released.",
-                "maxLength": 63,
-                "pattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "document"
-            ],
-            "type": "object"
-          }
-        },
         "additionalProperties": false,
         "properties": {
-          "body": {
-            "$ref": "#/$defs/CreateComponentRequest"
+          "action": {
+            "enum": [
+              "create_codebase",
+              "create_codebase_snapshot",
+              "edit_codebase_file",
+              "move_codebase_file",
+              "open_codebase_upload",
+              "write_codebase_files"
+            ],
+            "type": "string"
           },
           "idempotencyKey": {
             "pattern": "^[A-Za-z0-9_-]{16,128}$",
             "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
           }
         },
         "required": [
-          "body"
+          "action"
         ],
         "type": "object"
       },
+      "name": "edit_codebase",
+      "title": "Write code on Musher"
+    },
+    {
       "annotations": {
-        "title": "Create a component from a container image",
-        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "deploy_codebase",
-      "title": "Deploy a codebase as an app, with no build",
-      "description": "Deploy, run, host or publish a codebase as a live web app with no build, and get its URL. Snapshots the codebase, runs it on a runtime preset and deploys it; call it again after changing files to roll the same app onto a new snapshot (an unchanged codebase changes nothing). Presets: STATIC serves the files (index.html); NODE runs npm start (package.json's start script, else server.js); PYTHON runs main.py. Omit runtime to infer it. Nothing is installed when the app starts: use the standard library (Python's http.server and sqlite3, Node's http) or vendor dependencies into the codebase. The app must listen on 0.0.0.0:8080. Its URL admits only signed-in members unless access is OPEN; show it to others with invite_viewer or create_viewer_link. The codebase's files are read-only: give dataVolume to keep data (mounted at /data by default). Map each secret to an organization variable with variables (create_variable), never a .env file. Billing starts once the app first runs healthy; a refused deploy changes nothing. Go back to an earlier snapshot with rollback_deployment. Poll get_deployment until it is ACTIVE.",
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Create a component from a container image or copy one from the catalog, open a new draft of a released component, replace a draft's whole document, or rename it. A draft changes no blueprint. To release, deprecate, withdraw or delete, use publish_component.\n\nActions:\nclone_component_from_listing(body{listingId, slug?}) — Copy a catalog component into the library\ncreate_component(body{document, slug?}) — Create a component from a container image\ncreate_component_version(component_id, body{document}) — Open a new draft of a released component\nreplace_component_version(component_id, revision, body{document, expectedVersion?}) — Replace a draft component's whole document\nupdate_component(component_id, body{slug}) — Rename a component's slug",
       "inputSchema": {
-        "$defs": {
-          "CodebaseRuntime": {
-            "enum": [
-              "STATIC",
-              "NODE",
-              "PYTHON"
-            ],
-            "type": "string"
-          },
-          "DeployCodebaseDataVolume": {
-            "additionalProperties": false,
-            "properties": {
-              "path": {
-                "default": "/data",
-                "description": "Absolute path the volume is mounted at, read-write. Defaults to /data. Never /srv/app, or a path inside or above it, where the codebase is mounted read-only.",
-                "maxLength": 512,
-                "pattern": "^/",
-                "type": "string"
-              },
-              "sizeGib": {
-                "description": "Size of the volume, in GiB.",
-                "maximum": 16384.0,
-                "minimum": 1.0,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "sizeGib"
-            ],
-            "type": "object"
-          },
-          "DeployCodebaseRequest": {
-            "additionalProperties": false,
-            "description": "Body for ``POST …/deployments:deployCodebase`` — run a codebase's head with no build.",
-            "properties": {
-              "access": {
-                "$ref": "#/$defs/EndpointAccess",
-                "default": "RESTRICTED",
-                "description": "Who may open the app's address: RESTRICTED (the default) admits only signed-in members and the viewers they let in; OPEN admits anyone."
-              },
-              "codebaseId": {
-                "description": "The codebase to snapshot and run.",
-                "format": "uuid",
-                "type": "string"
-              },
-              "computeProfile": {
-                "description": "Compute profile the app runs on, family.tier.size. Defaults to general.standard.small.",
-                "pattern": "^(general|compute|memory|storage|gpu|accelerator)\\.(economy|standard|performance|premium)\\.(nano|small|medium|large|xlarge)$",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "dataVolume": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/DeployCodebaseDataVolume"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "A volume the app keeps data on, such as a SQLite file. The codebase's own files are read-only; omit when the app keeps nothing."
-              },
-              "deploymentId": {
-                "description": "The deployment of this codebase to move onto the new snapshot. Omit to move the one deployment that runs it, or, when none does, to create one; required when several run it.",
-                "format": "uuid",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "environmentId": {
-                "description": "Identifier of the environment this deployment targets. Omit to use the organization's default environment.",
-                "format": "uuid",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "name": {
-                "description": "Name of a new deployment, DNS-compliant and unique within the organization. Defaults to the codebase's name; ignored when an existing deployment is moved.",
-                "pattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "runtime": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/CodebaseRuntime"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The runtime preset: STATIC serves the files with Caddy (index.html), NODE runs npm start (package.json), PYTHON runs python3 main.py (main.py). Omit to infer it from which of those files sits at the codebase's root. Nothing is installed when the app starts."
-              },
-              "variables": {
-                "description": "Environment variables the app reads, each mapped to the path of an organization variable that fills it (for example OPENAI_API_KEY: openai.apiKey). Secrets go here, never in a .env file. The app listens on port 8080.",
-                "maxProperties": 32,
-                "patternProperties": {
-                  "^[A-Za-z_][A-Za-z0-9_]*$": {
-                    "type": "string"
-                  }
-                },
-                "propertyNames": {
-                  "maxLength": 128,
-                  "minLength": 1
-                },
-                "type": "object"
-              }
-            },
-            "required": [
-              "codebaseId"
-            ],
-            "type": "object"
-          },
-          "EndpointAccess": {
-            "enum": [
-              "RESTRICTED",
-              "OPEN"
-            ],
-            "type": "string"
-          }
-        },
         "additionalProperties": false,
         "properties": {
-          "body": {
-            "$ref": "#/$defs/DeployCodebaseRequest"
+          "action": {
+            "enum": [
+              "clone_component_from_listing",
+              "create_component",
+              "create_component_version",
+              "replace_component_version",
+              "update_component"
+            ],
+            "type": "string"
           },
           "idempotencyKey": {
             "pattern": "^[A-Za-z0-9_-]{16,128}$",
             "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
           }
         },
         "required": [
-          "body"
+          "action"
         ],
         "type": "object"
       },
+      "name": "edit_component",
+      "title": "Edit a component draft"
+    },
+    {
       "annotations": {
-        "title": "Deploy a codebase as an app, with no build",
-        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": true
-      }
-    },
-    {
-      "name": "get_compute_profile_pricing",
-      "title": "Get a compute profile's price",
-      "description": "Read the current price (cost, rate) of one compute profile by its slug: the effective hourly rate, a 730-hour monthly estimate, and the per-component price entries, as decimal strings in the response currency (usd).",
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Change what a codebase holds for good, or run it: remove files, put the files back to a snapshot, delete a codebase, or deploy one as an app with no build, which starts billing for the hours it runs. Not for writing files (edit_codebase).\n\nActions:\ndelete_codebase(codebase_id) — Delete a codebase\ndeploy_codebase(body{codebaseId, runtime?, deploymentId?, name?, environmentId?, access?, viewerIdentity?, computeProfile?, dataVolume?, variables?}) — Deploy a codebase as an app, with no build\nremove_codebase_files(codebase_id, body{paths?, pathPrefix?, expectedGeneration?}) — Remove files from a codebase\nrestore_codebase(codebase_id, body{snapshotDigest, expectedGeneration?}) — Restore a codebase to a snapshot",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
-          "slug": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "slug"
-        ],
-        "type": "object"
-      },
-      "annotations": {
-        "title": "Get a compute profile's price",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "list_codebases",
-      "title": "List the organization's codebases",
-      "description": "List or find the organization's codebases, the hosted trees of application files, with each one's generation, file count, size and newest snapshot.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "cursor": {
-            "description": "The `nextCursor` of the previous page; omit for the first.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "limit": {
-            "default": 20,
-            "description": "Page size, 1 to 100.",
-            "maximum": 100,
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "annotations": {
-        "title": "List the organization's codebases",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "list_organizations",
-      "title": "List my organizations",
-      "description": "List the organizations (workspaces, teams) the caller belongs to, with the caller's membership in each, a page at a time. Start here: most other tools take an organization id from this list. An AI client, connected over OAuth or with an MCP key, sees only the one organization it was authorized in, and an API key only its own.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "cursor": {
-            "description": "Pagination cursor from previous response",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "limit": {
-            "default": 20,
-            "maximum": 100,
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "annotations": {
-        "title": "List my organizations",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "write_codebase_files",
-      "title": "Write files to a codebase",
-      "description": "Write, create, save or overwrite up to 100 files of a codebase in one atomic change: each as text content, contentBase64 for small binary files, or the blobDigest of a large file uploaded with open_codebase_upload. Set expectedDigest from a read to write only over what you saw (null: only a new file). Writing the same content again changes nothing. A .env file is refused: put its values in variables. For a small change to one text file, edit_codebase_file is cheaper.",
-      "inputSchema": {
-        "$defs": {
-          "CodebaseFileWrite": {
-            "additionalProperties": false,
-            "description": "One file to put in the head, with the precondition it is held to.",
-            "properties": {
-              "blobDigest": {
-                "description": "The `sha256:<hex>` digest of bytes uploaded through `POST …/codebases/{codebaseId}/blobs:openUpload`: for a large or binary file.",
-                "pattern": "^sha256:[0-9a-f]{64}$",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "content": {
-                "description": "The file's bytes as UTF-8 text. Give exactly one of `content`, `contentBase64` and `blobDigest`.",
-                "maxLength": 16777216,
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "contentBase64": {
-                "description": "The file's bytes, base64-encoded: for a binary file sent inline.",
-                "maxLength": 16777216,
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "executable": {
-                "description": "Whether the file is executable, as a script run directly is. Omit it to keep the file's setting, or to make a new file not executable.",
-                "type": [
-                  "boolean",
-                  "null"
-                ]
-              },
-              "expectedDigest": {
-                "description": "The digest the file must have now, as a read or a list answered it; `null` means the file must not exist yet. Omit it to write whatever the file holds. A mismatch refuses the whole write with `/errors/resource-conflict`.",
-                "pattern": "^sha256:[0-9a-f]{64}$",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "path": {
-                "description": "Relative POSIX path of the file, at most 1,024 bytes of UTF-8: no leading `/`, no empty, `.` or `..` segment, no control character. A `.env` file (other than `.env.example`, `.env.sample` or `.env.template`) is refused: put its values in variables.",
-                "maxLength": 1024,
-                "minLength": 1,
-                "type": "string"
-              }
-            },
-            "required": [
-              "path"
+          "action": {
+            "enum": [
+              "delete_codebase",
+              "deploy_codebase",
+              "remove_codebase_files",
+              "restore_codebase"
             ],
-            "type": "object"
-          },
-          "WriteCodebaseFilesRequest": {
-            "additionalProperties": false,
-            "description": "Body for writing up to 100 files to a codebase's head at once, or none of them.",
-            "properties": {
-              "expectedGeneration": {
-                "description": "The codebase's `generation` you last read: the change is refused with `/errors/revision-conflict` when the codebase has moved on. Omit it to change the head whatever its generation.",
-                "minimum": 0.0,
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "files": {
-                "description": "The files to write, at most 100.",
-                "items": {
-                  "$ref": "#/$defs/CodebaseFileWrite"
-                },
-                "maxItems": 100,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "files"
-            ],
-            "type": "object"
-          }
-        },
-        "additionalProperties": false,
-        "properties": {
-          "body": {
-            "$ref": "#/$defs/WriteCodebaseFilesRequest"
-          },
-          "codebase_id": {
-            "description": "Identifier of the codebase.",
-            "format": "uuid",
             "type": "string"
           },
           "idempotencyKey": {
             "pattern": "^[A-Za-z0-9_-]{16,128}$",
             "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
           }
         },
         "required": [
-          "codebase_id",
-          "body"
+          "action"
         ],
         "type": "object"
       },
+      "name": "manage_codebases",
+      "title": "Run, restore or remove code on Musher"
+    },
+    {
       "annotations": {
-        "title": "Write files to a codebase",
-        "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": false
-      }
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Look up the organization and what it has used: the organizations the person belongs to, their offerings and the person's permissions, spend to date, usage this billing period and by meter, quotas, usage events and records, and usage alerts. Not for adding credit or changing billing, which the person does in the console.\n\nActions:\nget_organization() — Get an organization\nget_organization_features() — Get the offerings on for an organization\nget_organization_permissions() — Get my permissions in an organization\nget_organization_spend_summary() — Get spend to date\nget_organization_usage_breakdown(granularity?, group_by?, from?, to?) — Break down usage by period and meter\nget_organization_usage_summary() — Summarize this billing period's usage\nget_usage_quota(dimension) — Get the usage counted against a quota\nlist_organization_usage_alerts() — List usage alerts\nlist_organization_usage_records(cursor?, limit?) — List raw usage records\nlist_organizations(limit?, cursor?) — List my organizations\nlist_usage_events(limit?, cursor?, dimension?, start?, end?) — List usage events",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "get_organization",
+              "get_organization_features",
+              "get_organization_permissions",
+              "get_organization_spend_summary",
+              "get_organization_usage_breakdown",
+              "get_organization_usage_summary",
+              "get_usage_quota",
+              "list_organization_usage_alerts",
+              "list_organization_usage_records",
+              "list_organizations",
+              "list_usage_events"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "read_account",
+      "title": "Read the organization and its usage"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the code the organization keeps on Musher: list its codebases, list, read and search the files of one, and see its snapshots and what changed between them. It only reads. To change files, use edit_codebase.\n\nActions:\nget_codebase(codebase_id) — Get a codebase\nget_codebase_snapshot(codebase_id, digest) — Get a snapshot of a codebase\nlist_codebase_files(codebase_id, path_prefix?, limit?, cursor?) — List a codebase's files\nlist_codebase_snapshot_changes(codebase_id, digest, since?) — List a snapshot's changes\nlist_codebase_snapshots(codebase_id, limit?, cursor?) — List a codebase's snapshots\nlist_codebases(limit?, cursor?) — List the organization's codebases\nread_codebase_file(codebase_id, path, snapshot?, first_line?, line_count?) — Read a file of a codebase\nsearch_codebase_files(codebase_id, text, path_prefix?, case_sensitive?) — Search a codebase's files",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "get_codebase",
+              "get_codebase_snapshot",
+              "list_codebase_files",
+              "list_codebase_snapshot_changes",
+              "list_codebase_snapshots",
+              "list_codebases",
+              "read_codebase_file",
+              "search_codebase_files"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "read_codebases",
+      "title": "Read the code kept on Musher"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Look up what apps can run on and what it costs: compute profiles and their prices, GPU accelerators, and the organization's own cloud vendor accounts and their credentials. Not for regions and other places (lookup_reference).\n\nActions:\nget_compute_profile(slug) — Get a compute profile\nget_compute_profile_pricing(slug) — Get a compute profile's price\nget_vendor_account(account_id) — Get a cloud vendor account\nlist_accelerators() — List GPU accelerators\nlist_compute_profiles(family?) — List compute profiles\nlist_vendor_accounts(limit?, cursor?) — List cloud vendor accounts\nlist_vendor_credentials(account_id) — List a vendor account's credentials",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "get_compute_profile",
+              "get_compute_profile_pricing",
+              "get_vendor_account",
+              "list_accelerators",
+              "list_compute_profiles",
+              "list_vendor_accounts",
+              "list_vendor_credentials"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "read_infrastructure",
+      "title": "Read compute sizes and cloud accounts"
+    },
+    {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Get the whole parameter schema of one action another tool lists, by the action's name, before calling it or after a call was refused for its parameters. It changes nothing.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "An action another tool lists.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "describe_action",
+      "title": "Describe an action's parameters"
     }
   ]
 }

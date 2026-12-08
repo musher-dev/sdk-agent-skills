@@ -1,0 +1,14 @@
+{
+  "action": "get_deployment",
+  "tool": "read_deployments",
+  "title": "Get a deployed app by id",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {}
+    },
+    "required": [
+      "deployment_id"
+    ]
+  }
+}

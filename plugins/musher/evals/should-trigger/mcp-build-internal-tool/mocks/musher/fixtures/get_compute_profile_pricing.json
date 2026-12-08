@@ -1,5 +1,5 @@
 {
-  "profile": "{{input.slug}}",
+  "profile": "general.standard.small",
   "currency": "usd",
   "effectiveHourlyRate": "0.031000",
   "estimatedMonthlyRate": "22.63",

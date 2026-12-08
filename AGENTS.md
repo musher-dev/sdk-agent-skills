@@ -74,7 +74,7 @@ When the platform has a gap the skill must state, add a row here with where the 
 
 | Gap | Where the skill says it | Remove when |
 | --- | --- | --- |
-| Codebases, idle stop, invited viewers and viewer links are turned on per organization, so their tools may be missing from `tools/list` | `references/codebase.md` ("When the tools are missing"), `references/mcp.md` ("Toolsets") | They are on for every organization |
+| Codebases, running a codebase, idle stop, invited viewers and viewer links ship behind release flags (codebases per organization), so their tools and actions may be missing from `tools/list` | SKILL.md (rule 7), `references/codebase.md` ("When the tools are missing"), `references/mcp.md` ("Call a tool with an action"), `references/operate.md` ("Idle stop") | They are on for every organization |
 
 ## Checks
 

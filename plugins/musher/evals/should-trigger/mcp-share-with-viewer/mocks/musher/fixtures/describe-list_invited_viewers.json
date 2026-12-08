@@ -1,0 +1,16 @@
+{
+  "action": "list_invited_viewers",
+  "tool": "read_deployments",
+  "title": "List who outside the organization may view an app",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "cursor": {},
+      "limit": {}
+    },
+    "required": [
+      "deployment_id"
+    ]
+  }
+}

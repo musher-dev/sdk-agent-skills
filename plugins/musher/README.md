@@ -38,8 +38,8 @@ On an older Claude Code, run `/plugin marketplace add musher-dev/sdk-agent-skill
   [specifications.musher.dev](https://specifications.musher.dev), and the docs at
   [docs.musher.dev](https://docs.musher.dev).
 - **A local folder, when you ask for one to be uploaded:** `codebase_upload.py` sends each file's bytes to the signed
-  storage URL Musher's `open_codebase_upload` tool returned for it, and nowhere else. It skips `.git`, `node_modules`,
-  `.venv`, `__pycache__` and every `.env*` file.
+  storage URL that `edit_codebase(action=open_codebase_upload)` on Musher's MCP server returned for it, and nowhere
+  else. It skips `.git`, `node_modules`, `.venv`, `__pycache__` and every `.env*` file.
 - **Nothing is sent anywhere else.** The plugin has no hooks, no commands and no telemetry. Anything that bills runs
   only after you confirm the cost.
 

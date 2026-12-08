@@ -1,0 +1,22 @@
+{
+  "action": "restart_deployment",
+  "tool": "manage_deployment",
+  "title": "Restart a deployed app's replicas",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "body": {
+        "type": "object",
+        "properties": {
+          "reason": {},
+          "nodeNames": {}
+        }
+      }
+    },
+    "required": [
+      "deployment_id",
+      "body"
+    ]
+  }
+}

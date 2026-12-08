@@ -1,8 +1,3 @@
----
-expect:
-  deployment_id: "2f4a6c8e-0b1d-4f3a-8c5e-7a9b1d3f5c7e"
----
-
 {
   "metadata": {
     "id": "2f4a6c8e-0b1d-4f3a-8c5e-7a9b1d3f5c7e",

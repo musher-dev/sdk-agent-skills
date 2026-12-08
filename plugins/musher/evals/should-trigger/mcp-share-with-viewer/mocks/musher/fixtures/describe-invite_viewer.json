@@ -1,0 +1,26 @@
+{
+  "action": "invite_viewer",
+  "tool": "manage_deployment",
+  "title": "Invite someone outside the organization to view an app",
+  "params": {
+    "type": "object",
+    "properties": {
+      "deployment_id": {},
+      "body": {
+        "type": "object",
+        "properties": {
+          "email": {},
+          "signInMethod": {}
+        },
+        "required": [
+          "email",
+          "signInMethod"
+        ]
+      }
+    },
+    "required": [
+      "deployment_id",
+      "body"
+    ]
+  }
+}

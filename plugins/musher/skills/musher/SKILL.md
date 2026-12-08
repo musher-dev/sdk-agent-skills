@@ -4,11 +4,11 @@ description: >-
   Deploys and operates apps, containers and self-hosted AI tools on Musher
   (musher.dev): installs Catalog tools such as n8n, Open WebUI, LiteLLM,
   Langfuse, OpenClaw, Hermes Agent and Ollama, runs databases such as Postgres
-  and Qdrant, deploys a container image or a Dockerfile, writes and hosts a
-  small internal tool as a codebase behind sign-in and shares it with invited
-  viewers, writes and validates blueprints, and checks status, logs, cost and
-  failed deploys, through the musher CLI, the Musher HTTP API or Musher's MCP
-  tools.
+  and Qdrant, deploys a container image or a Dockerfile, writes a small
+  internal tool to a codebase and hosts it behind sign-in where the
+  organization has codebases, writes and validates blueprints, and checks
+  status, logs, cost and failed deploys, through the musher CLI, the Musher
+  HTTP API or Musher's MCP tools.
   Use when the user mentions Musher, musher.dev, the musher CLI or a Musher
   blueprint, or wants an always-on host for one of these tools, for their own
   container, or for a tool their agent builds on Musher. Not for running these
@@ -54,6 +54,9 @@ blueprints, logs, secrets and AI gateways."
    exactly what to click, then wait.
 6. **Never put application source in a component's `spec.workload.files` or in a `command:` heredoc.** They are for
    configuration. Source you write goes in a codebase (`references/codebase.md`), or in an image the user builds.
+7. **Say plainly when a feature isn't on.** Codebases, idle stop and outside viewers are turned on for some
+   organizations only, and where one is off its tools or actions are simply not listed. Tell the person it isn't
+   available to their organization yet, then offer what is; never imitate it with other tools.
 
 ## Pick the route
 
@@ -61,11 +64,11 @@ blueprints, logs, secrets and AI gateways."
 | --- | --- | --- |
 | Anything below, when the session has Musher's MCP tools (`find_apps`, `deploy_app`, `read_deployments`, …) | The tools | `references/mcp.md` |
 | An app from the Catalog (n8n, Open WebUI, LiteLLM, OpenClaw, …) | API `deployments:cloneFromListing`; or, with the MCP tools, `deploy_app(action=clone_deployment_from_listing)` | `references/catalog.md`, `references/mcp.md` |
-| A small tool or page you write yourself (a dashboard, a form, a small API), with the MCP tools | A codebase: `edit_codebase(action=create_codebase)` → `edit_codebase(action=write_codebase_files)` → `manage_codebases(action=deploy_codebase)`, where the organization has them | `references/codebase.md` |
+| A small tool or page you write yourself (a dashboard, a form, a small API), with the MCP tools | A codebase: `edit_codebase(action=create_codebase)` → `edit_codebase(action=write_codebase_files)` → `manage_codebases(action=deploy_codebase)`, where the organization has them | `references/codebase.md`; `scripts/codebase_upload.py` uploads a local folder |
 | Their own image (`ghcr.io/…:tag`) | CLI `musher deploy --image`; or, with the MCP tools, `edit_component(action=create_component)` → `edit_blueprint(action=create_blueprint)` → `deploy_app(action=deploy_blueprint)`; or the API with a blueprint | `references/deploy-own-app.md`, `references/mcp.md` |
 | Their own repository or Dockerfile, built and deployed | CLI `musher init` + `musher deploy` | `references/deploy-own-app.md` |
 | A multi-service app, or a change to a Catalog app | A blueprint | `references/blueprints.md` |
-| Status, logs, restart, rollback, suspend, idle stop | CLI or API; or the MCP tools | `references/operate.md` |
+| Status, logs, restart, rollback, suspend, idle stop (where it is on) | CLI or API; or the MCP tools | `references/operate.md` |
 | A deploy that failed or a `4xx` error | Read the problem document | `references/troubleshoot.md` |
 | Keys, organizations, balance, `402` | — | `references/auth-and-billing.md` |
 
