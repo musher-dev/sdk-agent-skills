@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.0...v0.4.1) (2026-12-08)
+
+
+### Features
+
+* **plugin:** add the ci-timing plugin, a per-pull-request CI timing report ([#27](https://github.com/musher-dev/sdk-agent-skills/issues/27)) ([3ecb677](https://github.com/musher-dev/sdk-agent-skills/commit/3ecb6778322ca775b608fefef1262d65119f17e3))
+
 ## [0.4.0](https://github.com/musher-dev/sdk-agent-skills/compare/v0.3.2...v0.4.0) (2026-12-06)
 
 
