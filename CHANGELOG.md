@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.1...v0.4.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **plugin:** word the wall time as final when only the report's job runs ([#30](https://github.com/musher-dev/sdk-agent-skills/issues/30)) ([4c7c2a8](https://github.com/musher-dev/sdk-agent-skills/commit/4c7c2a832b5d4277ea98f079b99abb64c9ef53b7))
+
 ## [0.4.1](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 
