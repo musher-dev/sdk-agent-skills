@@ -20,7 +20,7 @@ compatibility: >-
   workflow they call only GitHub's REST API, with the workflow's own token.
 metadata:
   author: musher-dev
-  version: "0.4.0" # x-release-please-version
+  version: "0.4.1" # x-release-please-version
   homepage: https://github.com/musher-dev/sdk-agent-skills/tree/main/plugins/ci-timing
 ---
 
