@@ -1,8 +1,10 @@
 version: '3'
 
 # The task interface (EC-0016): setup, check and lint, plus test for the
-# skill. `task check` runs every gate the Validate workflow runs, so a change
+# skills. `task check` runs every gate the Validate workflow runs, so a change
 # that passes here passes there (TASK-13). No product directory (EC-0018).
+# Every plugin is a directory under plugins/, and every skill one under its
+# skills/; the tasks below find them there, so a new plugin needs no edit here.
 
 tasks:
   setup:
@@ -24,16 +26,44 @@ tasks:
       - zizmor --min-severity medium .github
 
   test:
-    desc: Validate the skill and the plugin as each tool that installs them reads them.
-    env:
-      DISABLE_TELEMETRY: '1'
+    desc: Validate every skill and plugin as each tool that installs them reads them.
     cmds:
       - python3 -I scripts/check_skill.py
+      # The musher plugin's own checks: its MCP tools, and its eval mocks.
       - python3 -I scripts/check_mcp_tools.py
       - python3 -I scripts/gen_eval_mocks.py --check
       - task: deps:check
-      - uvx --from skills-ref@0.1.1 agentskills validate plugins/musher/skills/musher
-      - npx -y skills@1.8.1 add . --list
+      - task: skills:validate
+      - task: skills:discover
+
+  skills:validate:
+    desc: Validate every skill against the Agent Skills specification.
+    cmds:
+      - |
+        set -euo pipefail
+        for skill in plugins/*/skills/*/; do
+          uvx --from skills-ref@0.1.1 agentskills validate "${skill%/}"
+        done
+
+  skills:discover:
+    desc: List the skills as the skills CLI discovers them, and fail unless it finds every one.
+    env:
+      DISABLE_TELEMETRY: '1'
+    cmds:
+      - |
+        set -euo pipefail
+        # The CLI colours its output on a runner; match the names without the escape codes.
+        listed="$(npx -y skills@1.8.1 add . --list 2>&1 | sed -E $'s/\x1b\\[[0-9;?]*[A-Za-z]//g')"
+        printf '%s\n' "$listed"
+        missing=0
+        for skill in plugins/*/skills/*/SKILL.md; do
+          name="$(basename "$(dirname "$skill")")"
+          if ! grep -Eq "^│ +${name}\$" <<<"$listed"; then
+            echo "skills:discover: the skills CLI does not list ${name}" >&2
+            missing=1
+          fi
+        done
+        exit "$missing"
 
   conventions:
     desc: Check the repository against its pinned conventions release.

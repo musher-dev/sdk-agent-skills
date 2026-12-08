@@ -1,10 +1,60 @@
 # Musher agent skills
 
-Agent Skills and plugins that teach coding agents (Claude Code, Codex, Cursor, OpenClaw, Hermes Agent and others) to
-deploy and operate apps, containers and self-hosted AI tools on [Musher](https://musher.dev).
+Agent Skills and plugins for coding agents (Claude Code, Codex, Cursor, OpenClaw, Hermes Agent and others), from
+[Musher](https://musher.dev).
 
 Dependencies: [![engineering-conventions](https://github.com/musher-dev/sdk-agent-skills/raw/badges/engineering-conventions.svg)](https://github.com/musher-dev/sdk-agent-skills/tree/badges)
 [![platform-api contracts](https://github.com/musher-dev/sdk-agent-skills/raw/badges/platform-api-contracts.svg)](https://github.com/musher-dev/sdk-agent-skills/tree/badges)
+
+Each plugin carries one skill, and you can install them all or only the one you need:
+
+| Plugin | Skill | What it teaches the agent |
+| --- | --- | --- |
+| [`musher`](plugins/musher/README.md) | `musher` | Deploy and operate apps, containers and self-hosted AI tools on Musher, through its MCP tools, API or CLI |
+| [`ci-timing`](plugins/ci-timing/README.md) | `ci-timing` | Add a report to every pull request of a GitHub Actions repository: where its CI time went, by job, phase and critical path |
+
+## Install
+
+Any agent that supports [Agent Skills](https://agentskills.io), through the
+[skills CLI](https://github.com/vercel-labs/skills). Every skill:
+
+```bash
+npx skills add musher-dev/sdk-agent-skills
+```
+
+One skill, by its name in the table above:
+
+```bash
+npx skills add musher-dev/sdk-agent-skills --skill musher
+npx skills add musher-dev/sdk-agent-skills --skill ci-timing
+```
+
+Add `-g` to install for your user rather than the current project, and `-a <agent>` (such as `-a codex` or
+`-a cursor`) to choose the agent instead of letting the CLI detect it.
+
+Claude Code 2.1.275 or later installs each plugin from this repository's marketplace by its name; run the command
+once for each plugin you want:
+
+```text
+/plugin install musher --marketplace musher-dev/sdk-agent-skills
+/plugin install ci-timing --marketplace musher-dev/sdk-agent-skills
+```
+
+On an older Claude Code, add the marketplace first, then install each plugin from it:
+
+```text
+/plugin marketplace add musher-dev/sdk-agent-skills
+/plugin install musher@musher
+/plugin install ci-timing@musher
+```
+
+Cursor lists the same plugins, from `.cursor-plugin/marketplace.json`.
+
+Claude Code doesn't update a plugin from a third-party marketplace on its own. Run `claude plugin update
+<plugin>@musher`, choose **Update now** on the plugin in `/plugin`, or turn on auto-update for the `musher`
+marketplace in `/plugin`.
+
+## The musher plugin
 
 With the `musher` skill installed, you can ask your agent to "host n8n for my team", "put Open WebUI with Ollama
 online" or "deploy this container on Musher". The agent then:
@@ -14,44 +64,15 @@ online" or "deploy this container on Musher". The agent then:
 - waits until the app is healthy, then hands you its HTTPS URL;
 - reads logs and status when something goes wrong.
 
-## Install
-
-Any agent that supports [Agent Skills](https://agentskills.io), through the
-[skills CLI](https://github.com/vercel-labs/skills):
-
-```bash
-npx skills add musher-dev/sdk-agent-skills
-```
-
-Add `-g` to install it for your user rather than the current project, and `-a <agent>` (such as `-a codex` or
-`-a cursor`) to choose the agent instead of letting the CLI detect it.
-
-Claude Code 2.1.275 or later, as a plugin from this repository's marketplace:
-
-```text
-/plugin install musher --marketplace musher-dev/sdk-agent-skills
-```
-
-On an older Claude Code, add the marketplace first, then install the plugin from it:
-
-```text
-/plugin marketplace add musher-dev/sdk-agent-skills
-/plugin install musher@musher
-```
-
 The plugin also adds Musher's MCP server (`https://mcp.musher.dev`). It carries no key: run `/mcp` in Claude Code,
 choose the plugin's `musher` server and sign in through your browser. Claude Code names a plugin's tools with the
 plugin and server names in front, such as `mcp__plugin_musher_musher__read_deployments`.
-
-Claude Code doesn't update a plugin from a third-party marketplace on its own. Run `claude plugin update
-musher@musher`, choose **Update now** on the plugin in `/plugin`, or turn on auto-update for the `musher` marketplace
-in `/plugin`.
 
 Every other agent, including Codex, Cursor, VS Code with Copilot, Gemini CLI, OpenCode, Devin, Pi, OpenClaw and
 Hermes Agent, has its own install and sign-in steps at
 [docs.musher.dev/agents/skill](https://docs.musher.dev/agents/skill).
 
-## Try it
+### Try it
 
 Start with a check that costs nothing but proves your agent can reach your organization:
 
@@ -66,7 +87,7 @@ The agent looks the app up in the Catalog, tells you its hourly cost and waits f
 waits until the deployment is `ACTIVE` and `READY`, and gives you its HTTPS URL. A new organization starts with a
 balance of $0, so add funds first (below).
 
-## What you need
+### What you need
 
 - **A Musher account.** Sign up at [musher.dev](https://musher.dev).
 - **Musher's MCP server, or an API key.** With the server (`https://mcp.musher.dev`) connected, the agent signs in
@@ -81,7 +102,7 @@ balance of $0, so add funds first (below).
   ([install it](https://docs.musher.dev/guides/deploy/install-the-cli)), Docker or BuildKit, and a container registry
   to push to. An image that is already pushed also deploys through the MCP tools or the API.
 
-## What the skill covers
+### What the skill covers
 
 | Task | How the agent does it |
 | --- | --- |
@@ -95,24 +116,42 @@ balance of $0, so add funds first (below).
 When the MCP tools are connected the agent uses them first and needs no key. It stays non-interactive, sends
 idempotency keys with every write, and asks you before anything that bills.
 
+## The ci-timing plugin
+
+With the `ci-timing` skill installed, ask your agent to "show where our pull requests' CI time goes" in a repository
+whose CI runs on GitHub Actions. The agent:
+
+- names every workflow step with a verb that says its phase (setup, download, build, check, test, publish, report or
+  teardown), and asks you before adding a verb of its own;
+- adds a check that fails on an unnamed step or a name without such a verb;
+- adds one job after the others that posts a comment on each pull request (wall time, job time, queue, the whole pull
+  request's total, time by phase and the critical path) and links to one static page with every job's waterfall;
+- reads the first report and suggests the changes that would save the most time.
+
+The job reads only GitHub's API, with the workflow's own token; nothing is sent to Musher. It needs no Musher account.
+See [its README](plugins/ci-timing/README.md).
+
 ## Repository layout
 
 | Path | Holds |
 | --- | --- |
-| `plugins/musher/skills/musher/` | The skill: `SKILL.md` and its `references/` |
-| `plugins/musher/.claude-plugin/plugin.json` | The Claude Code plugin |
-| `plugins/musher/.mcp.json` | Musher's MCP server, which the plugin adds |
-| `plugins/musher/evals/` | Trigger and behaviour evals for `claude plugin eval`, with MCP mocks generated from the contract snapshot |
-| `plugins/musher/.cursor-plugin/plugin.json` | The same plugin, for Cursor |
-| `plugins/musher/README.md` | The plugin's own README: what it contains, and what it sends and where |
-| `.claude-plugin/marketplace.json` | The marketplace that lists the plugin |
+| `plugins/<plugin>/` | One plugin. Its name is its directory's |
+| `plugins/<plugin>/skills/<skill>/` | The plugin's skill: `SKILL.md`, and the `references/`, `scripts/` and `assets/` it names |
+| `plugins/<plugin>/.claude-plugin/plugin.json` | The Claude Code plugin |
+| `plugins/<plugin>/.cursor-plugin/plugin.json` | The same plugin, for Cursor |
+| `plugins/<plugin>/evals/` | Trigger and behaviour evals for `claude plugin eval` |
+| `plugins/<plugin>/README.md` | The plugin's own README: what it contains, and what it sends and where |
+| `plugins/musher/.mcp.json` | Musher's MCP server, which the `musher` plugin adds |
+| `plugins/musher/evals/**/mocks/` | The `musher` evals' MCP mocks, generated from the contract snapshot |
+| `plugins/ci-timing/skills/ci-timing/scripts/`, `assets/` | The files the `ci-timing` skill copies into a repository: the collector, the comment poster, the step-name check, the verb dictionary and an example job |
+| `.claude-plugin/marketplace.json` | The marketplace that lists every plugin |
 | `.cursor-plugin/marketplace.json` | The same marketplace, for Cursor and cursor.directory |
-| `skills.sh.json` | Where the skills CLI finds the skill |
-| `.github/release-please/`, `version.txt` | The release configuration and the current version |
+| `skills.sh.json` | Where the skills CLI finds each plugin's skills |
+| `.github/release-please/`, `version.txt` | The release configuration and the current version, which every plugin and skill carries |
 | `scripts/` | Repository tooling: the Catalog index generator and the skill checks. Not shipped to agents |
-| `contracts/vendor/platform-api/` | A snapshot of platform-api's MCP contract (`release.json` names the release), which the checks and the eval mocks read. Not shipped to agents |
+| `contracts/vendor/platform-api/` | A snapshot of platform-api's MCP contract (`release.json` names the release), which the `musher` checks and eval mocks read. Not shipped to agents |
 
-`SKILL.md` stays short, with the rules that always apply in its first screen. Detail lives in `references/`, which an
+A `SKILL.md` stays short, with the rules that always apply in its first screen. Detail lives in `references/`, which an
 agent reads only when the task needs it.
 
 ## Developing
@@ -120,14 +159,14 @@ agent reads only when the task needs it.
 ```bash
 task setup    # install the pinned tools
 task check    # every gate CI runs
-task catalog  # refresh the skill's Catalog index from the live Catalog
+task catalog  # refresh the musher skill's Catalog index from the live Catalog
 ```
 
-See [AGENTS.md](AGENTS.md) for how to keep the skill accurate.
+See [AGENTS.md](AGENTS.md) for how to keep the skills accurate.
 
 Releases are cut by release-please. Merging a change to `main` updates its release pull request. Merging that pull
-request raises the version in `version.txt`, `plugin.json` and `SKILL.md`, writes `CHANGELOG.md`, and tags and
-publishes `vX.Y.Z`.
+request raises the one version in `version.txt`, every `plugin.json` and every `SKILL.md`, writes `CHANGELOG.md`, and
+tags and publishes `vX.Y.Z`.
 
 ## License
 

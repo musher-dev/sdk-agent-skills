@@ -19,6 +19,20 @@
         {
           "type": "generic",
           "path": "plugins/musher/skills/musher/SKILL.md"
+        },
+        {
+          "type": "json",
+          "path": "plugins/ci-timing/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "plugins/ci-timing/.cursor-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "generic",
+          "path": "plugins/ci-timing/skills/ci-timing/SKILL.md"
         }
       ]
     }

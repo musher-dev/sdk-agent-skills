@@ -12,6 +12,6 @@ audience = "public"
 tier = 3
 
 [layout]
-# No product directory: the plugin lives under plugins/, at the paths the
+# No product directory: the plugins live under plugins/, at the paths the
 # skills CLI, Claude Code's plugin marketplace and other agents look for.
 product = ""

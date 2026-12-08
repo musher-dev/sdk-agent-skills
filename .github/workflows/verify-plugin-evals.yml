@@ -1,8 +1,10 @@
 name: Verify Plugin Evals
 
-# Runs the plugin's eval suite (plugins/musher/evals/) with `claude plugin eval`:
-# trigger cases, and behaviour cases against MCP mocks generated from the
-# committed contract snapshot (scripts/gen_eval_mocks.py).
+# Runs each plugin's eval suite (plugins/<name>/evals/) with `claude plugin
+# eval`: trigger cases, and for the musher plugin behaviour cases against MCP
+# mocks generated from the committed contract snapshot
+# (scripts/gen_eval_mocks.py). Every plugin with an evals/ directory runs, one
+# after another, each under its own cost cap.
 #
 # ADVISORY. Added 2026-12-06 (WP-24); it becomes required on 2027-01-05, after
 # 30 days of runs, by adding the ruleset's required context for this job (or
@@ -17,7 +19,7 @@ name: Verify Plugin Evals
 on:
   pull_request:
     paths:
-      - plugins/musher/**
+      - plugins/**
       - contracts/vendor/**
       - .github/workflows/verify-plugin-evals.yml
   workflow_dispatch:
@@ -43,7 +45,7 @@ jobs:
         with:
           version: 2026.9.12
 
-      - name: Run the eval suite
+      - name: Test every plugin against its eval suite
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DISABLE_TELEMETRY: "1"
@@ -53,18 +55,25 @@ jobs:
             echo "::notice title=Eval::no ANTHROPIC_API_KEY secret on this repository; the evals did not run"
             exit 0
           fi
-          npx -y @anthropic-ai/claude-code@2.1.337 plugin eval plugins/musher \
-            --trust-plugin \
-            --json eval-results.json \
-            --no-publish \
-            --max-cost-usd 20
+          failed=0
+          for evals in plugins/*/evals/; do
+            plugin="$(basename "$(dirname "$evals")")"
+            echo "::group::${plugin}"
+            npx -y @anthropic-ai/claude-code@2.1.337 plugin eval "plugins/${plugin}" \
+              --trust-plugin \
+              --json "eval-results-${plugin}.json" \
+              --no-publish \
+              --max-cost-usd 20 || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
 
-      - name: Keep the results
+      - name: Upload the results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: eval-results
           path: |
-            eval-results.json
-            plugins/musher/evals/results/
+            eval-results-*.json
+            plugins/*/evals/results/
           if-no-files-found: ignore
