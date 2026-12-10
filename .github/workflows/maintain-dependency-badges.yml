@@ -36,6 +36,6 @@ jobs:
     name: Badges
     permissions:
       contents: write  # push the badges branch
-    uses: musher-dev/engineering-conventions/.github/workflows/reusable-maintain-dependency-badges.yml@4b9f76e22cb05f962b54de73af03470243ac2759  # v0.9.7
+    uses: musher-dev/engineering-conventions/.github/workflows/reusable-maintain-dependency-badges.yml@785acea809193fcbc67a32511b9c4aec6866d7f7  # v0.9.8
     secrets:
       release-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
