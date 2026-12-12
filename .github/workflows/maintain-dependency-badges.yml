@@ -36,6 +36,11 @@ jobs:
     name: Badges
     permissions:
       contents: write  # push the badges branch
-    uses: musher-dev/engineering-conventions/.github/workflows/reusable-maintain-dependency-badges.yml@4b9f76e22cb05f962b54de73af03470243ac2759  # v0.9.7
+    uses: musher-dev/engineering-conventions/.github/workflows/reusable-maintain-dependency-badges.yml@2f3e4181c6350b278e7cc5cc63fdb69103c930d1  # v0.9.11
+    # The key lives only in the main-only `release` environment
+    # (musher-dev/infra#1292). This job cannot enter it, so the reusable
+    # workflow's job does, and the key is passed under its own name.
+    with:
+      environment: release
     secrets:
-      release-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
