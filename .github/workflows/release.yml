@@ -29,9 +29,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+# Every job that mints the release App runs in the `release` environment,
+# which admits `main` only and holds the App's key (musher-dev/infra#1292,
+# created by infra's github-governance): a run on any other ref is refused
+# before it can read it.
 jobs:
   release_please:
     name: Release PR and Tags
+    environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -66,6 +71,7 @@ jobs:
     # !cancelled(): the last job of a release workflow must not be skipped
     # into a green run (GHA-48).
     if: ${{ !cancelled() && needs.release_please.outputs.release_created == 'true' }}
+    environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
