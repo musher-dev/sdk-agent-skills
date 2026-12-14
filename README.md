@@ -93,13 +93,13 @@ balance of $0, so add funds first (below).
 - **Musher's MCP server, or an API key.** With the server (`https://mcp.musher.dev`) connected, the agent signs in
   through your browser and needs no key; [docs.musher.dev/agents](https://docs.musher.dev/agents) has the steps for
   each agent. The API and the CLI routes need an API key, set as `MUSHER_API_KEY` in the agent's environment.
-  An Owner or Admin creates one at [console.musher.dev](https://console.musher.dev), under **Organization settings →
-  API keys**, with **API** as its use. Don't paste it into the chat; the skill tells the agent never to ask for it.
-- **A balance.** Usage is prepaid. An Owner or Admin adds funds in the Console under **Organization settings →
-  Overview → Add funds**. Compute is billed only from the moment a deployment is healthy, and a deploy that fails
+  An Owner or Admin creates one at [console.musher.dev](https://console.musher.dev), under **Settings → API keys**,
+  with **API** as its use. Don't paste it into the chat; the skill tells the agent never to ask for it.
+- **A balance.** Usage is prepaid. An Owner or Admin adds funds in the Console under **Settings → Billing
+  overview → Add funds**. Compute is billed only from the moment a deployment is healthy, and a deploy that fails
   first is never billed.
 - **For building and deploying your own code with the CLI:** the `musher` CLI 0.4.1 or later
-  ([install it](https://docs.musher.dev/guides/deploy/install-the-cli)), Docker or BuildKit, and a container registry
+  ([install it](https://docs.musher.dev/get-started/install-the-cli)), Docker or BuildKit, and a container registry
   to push to. An image that is already pushed also deploys through the MCP tools or the API.
 
 ### What the skill covers

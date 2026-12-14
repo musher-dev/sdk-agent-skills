@@ -2,9 +2,9 @@
 
 ## The API key
 
-- A person with the Owner or Admin role creates it at https://console.musher.dev: **Organization settings → API
-  keys**, with **API** as its use. The key carries the permissions of the role chosen for it, and it is shown only
-  once. An agent can't create or reveal keys.
+- A person with the Owner or Admin role creates it at https://console.musher.dev: **Settings → API keys**, with
+  **API** as its use. The key carries the permissions of the role chosen for it, and it is shown only once. An agent
+  can't create or reveal keys.
 - **A key acts as the person who created it.** A deploy made with it resolves the app's creator facts from that
   person. If they are deactivated, removed from the organization or hold no role in it, the key is refused with
   `403 api-key-creator-not-in-good-standing`, and someone has to create a new one.
@@ -23,8 +23,8 @@
 
 What to tell a user who has no key:
 
-> Create an API key at https://console.musher.dev (Organization settings → API keys, with API as its use; it takes the
-> Owner or Admin role), then set it in this environment as `MUSHER_API_KEY` (for example, `export MUSHER_API_KEY=…`
+> Create an API key at https://console.musher.dev (Settings → API keys, with API as its use; it takes the Owner or
+> Admin role), then set it in this environment as `MUSHER_API_KEY` (for example, `export MUSHER_API_KEY=…`
 > in your shell, not in this chat). Tell me when it's set.
 
 ## The organization
@@ -39,8 +39,8 @@ organization's `id`.
 - **A deploy the balance can't cover is refused with `402 payment-required`, and nothing is created.** The balance
   has to keep the deployment running for a runway, and a new deployment's volumes for a storage runway. The problem
   quotes the amounts in `requiredMinor`, `availableMinor`, `currency` and `hourlyCostMinor`: report those, never a
-  figure of your own. Only an Owner or Admin can add funds, in the Console: open the organization selector, then
-  **Organization settings → Overview → Add funds**. The dialog states the minimum top-up, and payment is by card.
+  figure of your own. Only an Owner or Admin can add funds, in the Console: open **Manage → Settings** in the
+  sidebar, then **Billing overview → Add funds**. The dialog states the minimum top-up, and payment is by card.
   Auto-recharge can be turned on in the same dialog. An agent can't pay.
 - **Compute** is billed per replica, hourly and in whole hours: part of an hour is charged as an hour. Billing starts
   when the deployment first reaches `ACTIVE`, and covers only the hours it runs. A refused deploy creates nothing,
