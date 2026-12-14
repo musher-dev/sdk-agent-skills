@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.3](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.2...v0.4.3) (2026-12-14)
+
+
+### Features
+
+* **skill:** write and run a codebase through the MCP tools (WP-22) ([#28](https://github.com/musher-dev/sdk-agent-skills/issues/28)) ([d3c280c](https://github.com/musher-dev/sdk-agent-skills/commit/d3c280ce069e07e1a299999fafab97e205039be0))
+
+
+### Bug Fixes
+
+* **skill:** name the console's Settings, not Organization settings ([96b01d8](https://github.com/musher-dev/sdk-agent-skills/commit/96b01d87f4828a0ba2ba9dd2fa3081edfbc0a892))
+* **skill:** name the console's Settings, not Organization settings (WP-28) ([#35](https://github.com/musher-dev/sdk-agent-skills/issues/35)) ([96b01d8](https://github.com/musher-dev/sdk-agent-skills/commit/96b01d87f4828a0ba2ba9dd2fa3081edfbc0a892))
+* **skill:** send the CLI install link to the docs' new install page ([#39](https://github.com/musher-dev/sdk-agent-skills/issues/39)) ([eb77671](https://github.com/musher-dev/sdk-agent-skills/commit/eb77671fb587374efd862947fc6ef2ade576d2b2))
+
 ## [0.4.2](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.1...v0.4.2) (2026-12-08)
 
 

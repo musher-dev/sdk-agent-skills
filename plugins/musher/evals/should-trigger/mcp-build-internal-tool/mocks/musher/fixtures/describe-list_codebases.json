@@ -1,0 +1,12 @@
+{
+  "action": "list_codebases",
+  "tool": "read_codebases",
+  "title": "List the organization's codebases",
+  "params": {
+    "type": "object",
+    "properties": {
+      "limit": {},
+      "cursor": {}
+    }
+  }
+}

@@ -20,6 +20,7 @@ prefix: Claude Code shows `mcp__musher__read_deployments` for a server added as 
 - [Call a tool with an action](#call-a-tool-with-an-action)
 - [Tools](#tools)
 - [Deploy a Catalog app, in order](#deploy-a-catalog-app-in-order)
+- [Write and run a codebase](#write-and-run-a-codebase)
 - [Deploy your own image, in order](#deploy-your-own-image-in-order)
 - [Read a validation answer](#read-a-validation-answer)
 - [Choose a compute profile that places](#choose-a-compute-profile-that-places)
@@ -81,6 +82,10 @@ its operation id. Every call has the same shape:
 - A call to an action that is not on the tool's list is refused. A person sees only the actions their own role and
   the role they chose for the client both allow, so an action missing from a tool's list may be one their role
   withholds: say so, rather than working around it.
+- A feature that isn't on for an organization has its actions left out too, and a tool left with no action is not
+  listed at all. Idle stop, invited viewers and viewer links aren't on for any organization yet. When one is
+  missing, tell the person plainly that it isn't available to them yet, and don't imitate it with other tools
+  (`codebase.md`, "When the tools are missing").
 
 ## Tools
 
@@ -99,6 +104,9 @@ The server has these tools. `find_apps`, `deploy_app`, `read_deployments`, `diag
 | `read_components` | The organization's components, and validating a component document |
 | `edit_component` | Create a component or a new draft revision |
 | `publish_component` | Publish, deprecate, withdraw or delete a component revision |
+| `read_codebases` | The organization's codebases: their files, searches and snapshots |
+| `edit_codebase` | Create a codebase, write, edit, move or upload its files, take a snapshot |
+| `manage_codebases` | Run a codebase as an app with no build, restore a snapshot, remove files, delete a codebase |
 | `read_blueprints` | The organization's blueprints, their documents, and validating a blueprint document |
 | `edit_blueprint` | Create a blueprint, copy one from a Catalog listing, or change a draft revision |
 | `publish_blueprint` | Publish, withdraw or delete a blueprint revision |
@@ -140,6 +148,18 @@ The public list of every tool and its actions is at https://docs.musher.dev/agen
 
 To change the app before it deploys, copy it into the organization's library with
 `edit_blueprint(action=clone_blueprint_from_listing)`, and deploy the copy with `deploy_app(action=deploy_blueprint)`.
+
+## Write and run a codebase
+
+For a tool or page you write yourself, don't build a component around it: write it to a codebase and run it with
+`manage_codebases(action=deploy_codebase)`, which needs no image, component or blueprint of yours. Only some
+organizations have codebases: check the tool list first. The order, the runtimes, the upload of a local folder, the
+price and the sharing are in `codebase.md`. In short: `edit_codebase(action=create_codebase)`,
+`edit_codebase(action=write_codebase_files)`, price `general.standard.small` (or the profile you pass) with
+`read_infrastructure(action=get_compute_profile_pricing)` and wait for a yes, deploy, then poll
+`read_deployments(action=get_deployment)`.
+
+Never put the source in a component's `spec.workload.files` or a `command:` heredoc (rule 6 in SKILL.md).
 
 ## Deploy your own image, in order
 
@@ -226,6 +246,8 @@ and `musher-viewer-name` on each request (`read_deployments(action=get_endpoint)
   the deployment's readiness and the endpoint's `servingStatus`, and say that a person has to open it.
 - The endpoint admits `DEPLOYMENT_MANAGERS` by default. `manage_deployment(action=set_endpoint_access_policy)` widens
   it to `ORGANIZATION_MEMBERS`.
+- Musher can't let someone outside the organization in yet. Say so if asked, and open the endpoint to everyone
+  only when the user asks for exactly that (`codebase.md`, "What isn't available yet").
 - Many apps make the first person to sign in their administrator. Tell the user to open the app first.
 - Where sign-in is not enforced yet, such a deploy is refused with `VIEWER_ACCESS_NOT_ENFORCED` and nothing starts.
 

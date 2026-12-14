@@ -70,11 +70,11 @@ error, made confidently.
 
 ## Known gaps the musher skill states, and removes once they're fixed
 
-None today. When the platform has a gap the skill must state, add a row here with where the skill says it and
-what removes it:
+When the platform has a gap the skill must state, add a row here with where the skill says it and what removes it:
 
 | Gap | Where the skill says it | Remove when |
 | --- | --- | --- |
+| Idle stop, invited viewers and viewer links aren't on for any organization, so their actions are missing from `tools/list` | SKILL.md (rule 7), `references/codebase.md` ("What isn't available yet"), `references/mcp.md` ("Call a tool with an action"), `references/operate.md` ("Idle stop"), `references/troubleshoot.md` ("Sharing") | They are on in production and the docs list their actions |
 
 ## Checks
 
