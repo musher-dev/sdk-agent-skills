@@ -1,0 +1,23 @@
+{
+  "action": "create_component",
+  "tool": "edit_component",
+  "title": "Create a component from a container image",
+  "params": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "document": {},
+          "slug": {}
+        },
+        "required": [
+          "document"
+        ]
+      }
+    },
+    "required": [
+      "body"
+    ]
+  }
+}
