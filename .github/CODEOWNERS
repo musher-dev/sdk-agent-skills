@@ -1,13 +1,15 @@
 # Who reviews which paths. The last matching pattern wins. No catch-all: a
-# change outside these paths needs no code owner's review. Each line names
-# @musher-dev/engineering, the people's team that owns every repository in the
-# organization and the repository's declared owner (musher-dev/infra#1361).
-# Another member of it approves; the author never counts. It has maintain here.
-/.github/                      @musher-dev/engineering
-/.repo/                        @musher-dev/engineering
-/.config/                      @musher-dev/engineering
-/.claude-plugin/               @musher-dev/engineering
-/.cursor-plugin/               @musher-dev/engineering
-/plugins/                      @musher-dev/engineering
-/skills.sh.json                @musher-dev/engineering
-/version.txt                   @musher-dev/engineering
+# change outside these paths merges on green checks alone, by whoever opened it.
+# Each line names @musher-dev/engineering, the people's team that owns every
+# repository in the organization (musher-dev/infra#1361). Another member of it
+# approves; the author never counts. It has maintain here.
+#
+# Owned: the organization's common critical paths, the ones that hold the gate
+# itself (desired state in musher-dev/.github-private). The plugins, skills,
+# manifests and agent instructions are unowned on purpose. The release-please
+# manifest is left unowned (a later line with no owner), so release pull
+# requests merge on green.
+/.github/                              @musher-dev/engineering
+/Taskfile.yml                          @musher-dev/engineering
+/.config/                              @musher-dev/engineering
+/.github/release-please/manifest.json

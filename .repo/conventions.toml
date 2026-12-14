@@ -1,0 +1,11 @@
+# How this repository adopts musher-dev/engineering-conventions (EC-0001). The
+# release it is checked against is pinned in .config/mise/config.toml. Its
+# identity is desired state in musher-dev/.github-private (decision 0050); what
+# the checks still need, the profile and the layout, is here.
+schema_version = 1
+profile = "content"
+waivers = []
+
+# No product directory: the plugins and skills are content at fixed paths.
+[layout]
+product = ""
