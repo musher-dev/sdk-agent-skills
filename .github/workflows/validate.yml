@@ -1,7 +1,8 @@
 name: Validate
 
-# Decides whether a change may merge. The one context the ruleset requires is
-# `Validate / Required`, which fails unless every other job succeeded. Only it
+# Decides whether a change may merge. The one context the organization's
+# `required-checks` ruleset requires of this workflow is `Validate / Required`,
+# which fails unless every other job succeeded. Only it
 # leads with the workflow's name: a ruleset matches the job name alone, so a
 # required context must be unique across the repository, while GitHub already
 # shows every other job as `Validate / <job name>`.
@@ -28,13 +29,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
       # Installs the tools pinned in .config/mise/config.toml, the same versions a
       # local run uses. Its version is the configuration's min_version (TOOL-04).
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d  # v5.2.9
+      - name: Install the pinned tools
+        uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d  # v5.2.9
         with:
           version: 2026.9.12
 
@@ -56,11 +59,13 @@ jobs:
       # anonymously and fails on GitHub's shared rate limit.
       MISE_GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d  # v5.2.9
+      - name: Install the pinned tools
+        uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d  # v5.2.9
         with:
           version: 2026.9.12
 
@@ -74,11 +79,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d  # v5.2.9
+      - name: Install the pinned tools
+        uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d  # v5.2.9
         with:
           version: 2026.9.12
 
@@ -133,3 +140,42 @@ jobs:
             fi
           done < <(jq -r 'to_entries[] | "\(.key) \(.value.result)"' <<<"$RESULTS")
           exit "$failed"
+
+  # ===========================================================================
+  # Report: a red main alerts. Only on a push to main, only when Required
+  # failed, it opens one "main is red" issue or comments on the open one,
+  # naming the commit (whose subject names the merged pull request). The
+  # policy is to revert that squash commit first; any teammate may.
+  # ===========================================================================
+  report:
+    name: Report
+    needs: [required]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the "main is red" issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="main is red"
+          subject="${MESSAGE%%$'\n'*}"
+          body="Validate failed on main at ${SHA}: ${subject}
+
+          Run: ${RUN_URL}
+
+          Revert that squash commit first, then fix forward; any teammate may revert."
+          number="$(gh issue list --state open --search "\"${title}\" in:title" --json number,title \
+            --jq "map(select(.title == \"${title}\")) | first | .number // empty")"
+          if [ -n "${number}" ]; then
+            gh issue comment "${number}" --body "${body}"
+          else
+            gh issue create --title "${title}" --body "${body}"
+          fi
