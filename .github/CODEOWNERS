@@ -1,13 +1,13 @@
 # Who reviews which paths. The last matching pattern wins. No catch-all: a
-# change outside these paths needs no code owner's review. Each line names the
-# sdk team, the repository's declared owner, and the engineering team, the
-# people's team that owns every repository in the organization and is
-# replacing the system teams (musher-dev/infra#1361).
-/.github/                      @musher-dev/sdk @musher-dev/engineering
-/.repo/                        @musher-dev/sdk @musher-dev/engineering
-/.config/                      @musher-dev/sdk @musher-dev/engineering
-/.claude-plugin/               @musher-dev/sdk @musher-dev/engineering
-/.cursor-plugin/               @musher-dev/sdk @musher-dev/engineering
-/plugins/                      @musher-dev/sdk @musher-dev/engineering
-/skills.sh.json                @musher-dev/sdk @musher-dev/engineering
-/version.txt                   @musher-dev/sdk @musher-dev/engineering
+# change outside these paths needs no code owner's review. Each line names
+# @musher-dev/engineering, the people's team that owns every repository in the
+# organization and the repository's declared owner (musher-dev/infra#1361).
+# Another member of it approves; the author never counts. It has maintain here.
+/.github/                      @musher-dev/engineering
+/.repo/                        @musher-dev/engineering
+/.config/                      @musher-dev/engineering
+/.claude-plugin/               @musher-dev/engineering
+/.cursor-plugin/               @musher-dev/engineering
+/plugins/                      @musher-dev/engineering
+/skills.sh.json                @musher-dev/engineering
+/version.txt                   @musher-dev/engineering
