@@ -82,11 +82,10 @@ its operation id. Every call has the same shape:
 - A call to an action that is not on the tool's list is refused. A person sees only the actions their own role and
   the role they chose for the client both allow, so an action missing from a tool's list may be one their role
   withholds: say so, rather than working around it.
-- Some features are turned on one organization at a time, and until one is on, its actions are not listed either. A
-  tool left with no action is not listed at all. Codebases (`read_codebases`, `edit_codebase`, `manage_codebases`),
-  idle stop, invited viewers and viewer links are such features today. When one is missing, tell the person plainly
-  that it isn't available to their organization yet, and don't imitate it with other tools (`codebase.md`, "When the
-  tools are missing").
+- A feature that isn't on for an organization has its actions left out too, and a tool left with no action is not
+  listed at all. Idle stop, invited viewers and viewer links aren't on for any organization yet. When one is
+  missing, tell the person plainly that it isn't available to them yet, and don't imitate it with other tools
+  (`codebase.md`, "When the tools are missing").
 
 ## Tools
 
@@ -247,10 +246,8 @@ and `musher-viewer-name` on each request (`read_deployments(action=get_endpoint)
   the deployment's readiness and the endpoint's `servingStatus`, and say that a person has to open it.
 - The endpoint admits `DEPLOYMENT_MANAGERS` by default. `manage_deployment(action=set_endpoint_access_policy)` widens
   it to `ORGANIZATION_MEMBERS`.
-- Someone outside the organization gets in only when the user asks, and only where the organization has it:
-  `manage_deployment(action=invite_viewer)` for a named person by email, or a viewer link
-  (`manage_deployment(action=create_viewer_link)`) that anyone holding it can open. A viewer link opens only an
-  endpoint that doesn't forward the viewer's identity. Never create a link unasked (`codebase.md`).
+- Musher can't let someone outside the organization in yet. Say so if asked, and open the endpoint to everyone
+  only when the user asks for exactly that (`codebase.md`, "What isn't available yet").
 - Many apps make the first person to sign in their administrator. Tell the user to open the app first.
 - Where sign-in is not enforced yet, such a deploy is refused with `VIEWER_ACCESS_NOT_ENFORCED` and nothing starts.
 
@@ -292,8 +289,6 @@ The Catalog's own Open WebUI listing is wired this way. Read any listing's bluep
   errors from the label alone; read the line.
 - **`read_deployments(action=list_deployment_activity)` kinds** look like `deployment.release_applied`. An unknown
   kind returns an empty page, not an error.
-- **An idle-stopped deployment** reads `SUSPENDED` with `status.desiredReason` `IDLE`. The next request wakes it:
-  don't resume or redeploy it (`operate.md`, "Idle stop").
 - **`status.allowedActions`** covers suspend, resume, retry, cancel and terminate only. Its silence about update,
   restart, redeploy and rollback says nothing.
 - **`find_apps(action=search_catalog_listings)`** matches a listing's title and tagline only. Search for the app's

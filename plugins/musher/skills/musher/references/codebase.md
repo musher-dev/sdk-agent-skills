@@ -20,8 +20,7 @@ configuration. Source goes in a codebase, and a codebase is what runs it.
 - [Upload a local folder](#upload-a-local-folder)
 - [Deploy it](#deploy-it)
 - [Change it, and undo a change](#change-it-and-undo-a-change)
-- [Show it to people outside the organization](#show-it-to-people-outside-the-organization)
-- [Idle stop](#idle-stop)
+- [What isn't available yet](#what-isnt-available-yet)
 
 ## When a codebase fits
 
@@ -55,13 +54,11 @@ the tool list rather than refusing it. Read what is listed:
 | No `read_codebases`, `edit_codebase` or `manage_codebases` at all | The organization doesn't have codebases yet |
 | `read_codebases` only | The role chosen for this connection only reads codebases |
 | `manage_codebases`, but not `manage_codebases(action=deploy_codebase)` among its actions | Codebases can be written, but running one isn't available yet, or the role can't create deployments |
-| `manage_deployment` without `manage_deployment(action=set_deployment_idle_stop)`, `manage_deployment(action=invite_viewer)` or `manage_deployment(action=create_viewer_link)` | That one feature isn't on, or the role withholds it |
 
 - A client with tool search loads only a few tools up front: search for "codebase" by what it does before you
   decide a tool is missing.
 - A call to an action a tool doesn't list is refused as one the tool doesn't have. Don't retry it.
-- Over the API, the same features answer instead of hiding: the codebase routes and idle stop `404`, and the viewer
-  routes `501 feature-not-yet-available`.
+- Over the API, the same features answer instead of hiding: the codebase routes `404`.
 
 When one is missing, say so to the person first, in plain words, before you offer anything else. For example:
 "Musher hasn't turned on codebases for your organization yet, so I can't host this as a codebase." Don't guess when
@@ -147,30 +144,13 @@ readiness, and say a person has to open the URL to see it. It admits members the
   `read_codebases(action=list_codebase_snapshots)`). Without the restore, the next deploy runs the broken files
   again. Confirm both with the user first.
 
-## Show it to people outside the organization
+## What isn't available yet
 
-Do this only when the user asks, and confirm the address or the label with them first. Both are actions of
-`manage_deployment` that only some organizations have: if the action isn't listed, tell the person it isn't
-available to them yet ([When the tools are missing](#when-the-tools-are-missing)), and don't open the endpoint to
-everyone instead.
+Musher doesn't yet let people outside the organization view a deployment, and doesn't stop an idle deployment on its
+own.
 
-- **A named person:** `manage_deployment(action=invite_viewer)` with `deployment_id`, `body.email` and
-  `body.signInMethod`: `EMAIL_CODE` (a one-time code mailed to them each time, no account needed) or `ACCOUNT` (their
-  Musher account, after they accept). They are mailed at once, see only this deployment, and must accept within
-  seven days. `read_deployments(action=list_invited_viewers)` shows each one's `status`;
-  `manage_deployment(action=revoke_invited_viewer)` ends it.
-- **A viewer link:** never create one unless the user asks for a link. `manage_deployment(action=create_viewer_link)`
-  with `body.label` (who it is for) lets anyone holding the URL in without signing in. It lasts seven days unless
-  `body.expiresAt` says otherwise (at most thirty), and a deployment holds at most five live links. The URL is in the
-  answer once and never again: give it to the user then. `manage_deployment(action=revoke_viewer_link)` stops it.
-
-Both need the endpoint to be behind sign-in (`RESTRICTED`). An `OPEN` endpoint admits anyone already.
-
-## Idle stop
-
-Only where the organization has idle stop (`manage_deployment(action=set_deployment_idle_stop)` is listed), a deployed codebase
-has it on: after 15 minutes with no request, the deployment stops and bills no compute. Its data, configuration and
-URL stay. The next request to the URL wakes it: that first visit gets a `503` page from Musher while it starts, and a
-reload a few seconds later reaches it. That is not a failure: don't redeploy, restart or resume it. See `operate.md`,
-"Idle stop". Where idle stop isn't on, a deployed codebase runs, and bills, until someone suspends it; don't promise
-the user it stops on its own.
+- **Sharing outside the organization:** if the user asks, tell them it isn't available yet. Don't open the endpoint
+  to everyone (`access: OPEN`) instead, unless they ask for exactly that knowing anyone with the URL gets in.
+- **Cost while nobody uses it:** a deployed codebase runs, and bills compute, until someone suspends it. Say so, and
+  don't promise the user it stops on its own. Suspending it is `manage_deployment(action=suspend_deployment)`; confirm
+  first.

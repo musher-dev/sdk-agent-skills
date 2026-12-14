@@ -70,10 +70,6 @@ Retrying a write with the **same** `Idempotency-Key` within 24 hours returns the
 5. **`musher deploy` isn't a command.** The CLI is an older 0.3.x release. Deploying needs 0.4.1 or later: offer the
    upgrade and ask first, or use the MCP tools or the API (`deploy-own-app.md`).
 
-6. **`SUSPENDED`, with `status.desiredReason` `IDLE`, or a `503` page on the first visit.** Idle stop stopped it
-   for want of requests, and the next request wakes it. It is not a failure: don't redeploy, restart or resume it
-   (`operate.md`, "Idle stop").
-
 Don't loop on redeploys. If two attempts fail the same way, stop. Show the user the `detail`, the last error log lines
 and the `traceId`.
 
@@ -84,7 +80,7 @@ nothing when it refuses. A `422` names the reason in `errors[].type` and the req
 
 | Reason | Means | Do |
 | --- | --- | --- |
-| `DIRECTORY_MOUNT_UNSUPPORTED` | Running a codebase isn't turned on yet | Tell the user plainly that Musher can't run it yet; offer an image (`deploy-own-app.md`). Don't retry |
+| `DIRECTORY_MOUNT_UNSUPPORTED` | Running a codebase isn't available where it would run | Tell the user plainly that Musher can't run it right now; offer an image (`deploy-own-app.md`). Don't retry |
 | `RUNTIME_NOT_INFERRED` | The root holds no `package.json`, `main.py` or `index.html` | Write the entry file at the root, or pass `runtime` |
 | `RUNTIME_AMBIGUOUS` | The root holds both `package.json` and `main.py` | Pass `runtime` |
 | `RUNTIME_ENTRY_MISSING` | The `runtime` you passed has no entry file at the root | Write it (`package.json`, `main.py` or `index.html`), or choose another runtime |
@@ -114,9 +110,5 @@ Writing files:
 
 Sharing:
 
-- `manage_deployment(action=invite_viewer)` or `manage_deployment(action=create_viewer_link)` answering `409`: the
-  deployment has no endpoint behind sign-in, the address already holds a live invitation, the endpoint forwards the
-  viewer's identity (a viewer link can't open it), or the deployment holds five live links.
-- Over the API, `501 feature-not-yet-available` on a viewer route: Musher hasn't turned that on yet. With the MCP
-  tools the action isn't listed at all. Either way, tell the user it isn't available yet; don't open the endpoint to
-  everyone instead.
+- Musher doesn't let people outside the organization view a deployment yet. Tell the user it isn't available; don't
+  open the endpoint to everyone instead (`codebase.md`, "What isn't available yet").

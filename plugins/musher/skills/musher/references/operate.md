@@ -51,28 +51,9 @@ no commands for these actions; use the API, or the deployment's page in the Cons
 
 ## Idle stop
 
-A deployment with idle stop on is suspended after its window (15 minutes unless set) passes with no request, and
-bills no compute while stopped. Its volumes, configuration and URL are kept. The next request to its URL wakes it.
-A deployed codebase has it on where the organization has idle stop (`codebase.md`).
-
-Idle stop is not on for every organization. Where it isn't, the API's idle-stop routes answer `404` and
-`manage_deployment` doesn't list `manage_deployment(action=set_deployment_idle_stop)`: tell the user it isn't available
-to them yet, and that a running deployment keeps billing until it is suspended. Don't build a schedule that
-suspends and resumes it in its place.
-
-- **An idle-stopped deployment is not down.** It reads `status.phase` `SUSPENDED`, with `status.desiredReason`
-  `IDLE`. The first request after it stops gets Musher's `503` page while it starts, for a few seconds; a reload then
-  reaches it. Don't redeploy, restart or resume it, and don't report an outage. Tell the user it was stopped for
-  being idle and that opening the URL wakes it.
-- **Read it:** `GET /v1/deployments/{id}/idle-stop`. `status` is `OFF`, `WATCHING`, `STOPPED`, `WAKING` or `RETIRED`;
-  `wakesToday` and `dailyWakeCap` count wakes. Past the cap it stays stopped until the next day (UTC). It also
-  stays stopped when the balance can't keep it running.
-- **Change it:** `POST /v1/deployments/{id}:setIdleStop` with `{"enabled": true}` or `false`, and optionally
-  `windowMinutes`; with the MCP tools, `manage_deployment(action=set_deployment_idle_stop)` (it answers the same
-  setting). Refused for a deployment that runs a worker, a scheduled job or a TCP or UDP endpoint, naming the node. Turning it off while the
-  deployment is stopped leaves it stopped until a request or a resume. Confirm with the user first: off, it bills
-  compute around the clock.
-- To keep a deployment stopped whatever comes in, suspend it instead.
+Musher doesn't stop an idle deployment on its own yet. A running deployment bills compute until it is suspended, so
+tell the user that, and don't promise it stops by itself. To stop paying for one nobody uses, suspend it (confirm
+first). Don't build a schedule that suspends and resumes it in its place.
 
 ## Updating
 
