@@ -89,15 +89,15 @@ or the API instead.
    both ways in, then stop until one is ready:
    - connect Musher's MCP server, which signs in through the browser and needs no key
      (`references/mcp.md`, "Connect the server");
-   - or create an API key at https://console.musher.dev (**Organization settings → API keys**, with **API** as its
-     use; it takes the Owner or Admin role) and set it as `MUSHER_API_KEY` in this environment. A key is bound to one
-     organization and acts as the person who created it.
+   - or create an API key at https://console.musher.dev (**Settings → API keys**, with **API** as its use; it takes
+     the Owner or Admin role) and set it as `MUSHER_API_KEY` in this environment. A key is bound to one organization
+     and acts as the person who created it.
 2. **Organization.** `GET /v1/organizations` lists the caller's organizations in `data`; take the
    `id` the deploy paths need.
 3. **Balance.** Usage is prepaid. A new organization starts with no balance, and a deploy it cannot cover returns
-   `402 payment-required`. Then tell the user that an Owner or Admin must add funds in the Console: the organization
-   selector, **Organization settings → Overview → Add funds** (by card; the dialog states the minimum). You cannot do it
-   for them.
+   `402 payment-required`. Then tell the user that an Owner or Admin must add funds in the Console: **Manage →
+   Settings** in the sidebar, then **Billing overview → Add funds** (by card; the dialog states the minimum). You
+   cannot do it for them.
 
 Send the key on standard input with `-H @-`, never as an argument: `printf` is a shell builtin, so the key never
 reaches a process list. Standard input then carries the header, so give a body with `-d '…'`, not `-d @-`.
