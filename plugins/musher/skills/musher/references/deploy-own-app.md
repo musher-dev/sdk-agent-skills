@@ -24,7 +24,7 @@ If `musher deploy --help` fails, the installed CLI is a bundle-era 0.3.x release
 how to upgrade, and ask before you run it:
 
 - On 0.4.0 or later, `musher update` upgrades in place.
-- Otherwise, send the user to https://docs.musher.dev/guides/deploy/install-the-cli, which has the installer for
+- Otherwise, send the user to https://docs.musher.dev/get-started/install-the-cli, which has the installer for
   macOS, Linux, WSL and Windows. Don't pipe a downloaded script into a shell yourself.
 
 Or deploy without the CLI: through the MCP tools (`mcp.md`) or the API route below.
