@@ -12,6 +12,16 @@
             "null"
           ]
         },
+        "offerings": {
+          "description": "The Lineup offerings whose release flags gate the action: it is listed only for an organization every one of them is on for. Absent for an action no flag gates.",
+          "items": {
+            "pattern": "^FT-[0-9]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
         "operationId": {
           "description": "The public /v1 operation the action runs: its name.",
           "type": "string"

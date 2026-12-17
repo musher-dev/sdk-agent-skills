@@ -1,0 +1,23 @@
+{
+  "action": "create_codebase",
+  "tool": "edit_codebase",
+  "title": "Create a codebase",
+  "params": {
+    "type": "object",
+    "properties": {
+      "body": {
+        "type": "object",
+        "properties": {
+          "name": {},
+          "files": {}
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "required": [
+      "body"
+    ]
+  }
+}

@@ -2,8 +2,8 @@ name: Release
 
 # Owns the release pull request, the release tag and the release (EC-0026).
 # release-please keeps one open pull request that raises version.txt, the
-# plugin's version, the skill's metadata.version and CHANGELOG.md together; a
-# person merges it, and the next run creates the `vX.Y.Z` tag and a draft
+# plugin's version, the skill's metadata.version and CHANGELOG.md together; it
+# merges on green, and the next run creates the `vX.Y.Z` tag and a draft
 # GitHub Release. Publish Release then publishes the draft, which from that
 # moment is immutable (REL-14).
 #

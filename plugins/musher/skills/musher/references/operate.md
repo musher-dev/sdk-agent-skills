@@ -49,6 +49,12 @@ yet. An endpoint whose `access.mode` is `RESTRICTED` answers a script `401` and 
 Confirm with the user before suspending, rolling back or redeploying: each one interrupts the running app. The CLI has
 no commands for these actions; use the API, or the deployment's page in the Console.
 
+## Idle stop
+
+Musher doesn't stop an idle deployment on its own yet. A running deployment bills compute until it is suspended, so
+tell the user that, and don't promise it stops by itself. To stop paying for one nobody uses, suspend it (confirm
+first). Don't build a schedule that suspends and resumes it in its place.
+
 ## Updating
 
 - **Your own app:** run `musher deploy` again with the same name. It updates the deployment in place and keeps its
