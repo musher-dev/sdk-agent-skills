@@ -53,11 +53,13 @@ login](https://docs.musher.dev/deployments/quickstart-component) before the depl
 1. **The collector's component.** Set `image` in `assets/musher/collector-component.yaml` to the name in the build
    workflow's summary. Check it with `read_components(action=validate_component)`, then
    `edit_component(action=create_component)` and `publish_component(action=publish_component_version)`. Keep its id.
-2. **The user's own copy of Grafana.** `edit_blueprint(action=clone_blueprint_from_listing)` with the listing's `id` and
-   a new `slug`, such as `ci-grafana`. It answers with a draft.
-3. **Add the collector to the draft.** Put the node and the three parameters of `assets/musher/collector-node.yaml` into
-   its document, with the component's id as `componentRef`, and send it back whole with
-   `edit_blueprint(action=replace_blueprint_version)`. Change nothing else.
+2. **The user's own copy of Grafana.** `edit_blueprint(action=clone_blueprint_from_listing)` with the listing's `id` as
+   `listingId`, and a `slug` of the user's choice, such as `ci-grafana`. It answers with a draft, `INVALID` until the
+   next step, because its document still has the listing's own slug.
+3. **Add the collector to the draft.** In its document, set `metadata.slug` to that slug. Add the node and the three
+   parameters of `assets/musher/collector-node.yaml`, with the component's id as `componentRef`. Change nothing else, and
+   send it back whole with `edit_blueprint(action=replace_blueprint_version)`, under the draft's own `revision`. It should
+   answer `VALID`.
 4. `publish_blueprint(action=publish_blueprint_version)`.
 
 ## Deploy it
@@ -76,8 +78,9 @@ login](https://docs.musher.dev/deployments/quickstart-component) before the depl
    token to make (`references/collector.md`, The token). It answers with a `consoleUrl`.
 2. Give the user that link. They type the token there, and you never see it.
 3. `read_deployments(action=get_parameter_request)` says when it is done. Only the collector restarts.
-4. Read its log with `diagnose_deployment(action=list_deployment_log_entries)`, `node` `collector`. It should name each
-   repository and count its runs. A `401` means the token was mistyped.
+4. Read its log with `diagnose_deployment(action=list_deployment_log_entries)`, `node` `collector`. It should say
+   `collecting` and the repositories at once, and count the runs of each a few minutes later, after its first pass. A
+   `401` means the token was mistyped.
 
 ## Make the first admin and a Grafana token
 
@@ -85,8 +88,8 @@ The user does this in Grafana, once:
 
 1. Open the address, sign in to Musher, and choose **Sign in with Musher**. Grafana makes their account, as a Viewer.
 2. In Musher's Console, open the deployment's **Networking** tab and [reveal the **Admin
-   password**](https://docs.musher.dev/deployments/secure/sign-in-details). Sign out of Grafana and sign in as `admin`
-   with it.
+   password**](https://docs.musher.dev/deployments/secure/sign-in-details). Sign out of Grafana and fill in
+   its two boxes: the user name is `admin`, which the Console doesn't show, and that password.
 3. Under **Administration > Users and access > Users**, make their own account an admin.
 4. Under **Service accounts** in the same menu, add one with the Editor role and make a token. They put it in
    `GRAFANA_TOKEN` in the shell that publishes, not in the chat.
@@ -104,8 +107,9 @@ tab. Everyone starts as a Viewer in Grafana.
 - **A new collector image:** a new version of the component with the new `image`, a new version of the blueprint that
   names it, then `manage_deployment(action=update_deployment)` with `revision` alone, so that every typed value stays.
   Only the parts that changed restart.
-- **Don't redeploy the whole app without need.** The database is one container with one volume, so a redeploy takes it
-  down, for many minutes if Musher has to start a new machine for it. Nothing is lost: the collector waits, then carries
-  on.
-- **Stop paying:** `manage_deployment(action=delete_deployment)` and then `manage_deployment(action=delete_volume)`.
-  This deletes the copied history and every Grafana page for good, so ask first, by name.
+- **Don't restart or redeploy the whole app without need.** The database is one container with one volume, so either
+  takes Grafana down for minutes: about 4 for a restart and 14 for a redeploy when this was tested. Nothing is lost:
+  the copied history, the pages and the tokens stay, and the collector waits, then carries on.
+- **Stop paying:** `manage_deployment(action=delete_deployment)`. [The volume goes with
+  it](https://docs.musher.dev/deployments/store/deployment-volumes), and so do the copied history and every Grafana page, for
+  good. Ask first, by name.
