@@ -20,10 +20,11 @@ tasks:
       - task: conventions
 
   lint:
-    desc: Lint the workflows with actionlint and zizmor.
+    desc: Lint the workflows with actionlint and zizmor, and the Dockerfile with hadolint.
     cmds:
       - actionlint
       - zizmor --min-severity medium .github
+      - conventions hadolint --config .config/docker/hadolint.yaml
 
   test:
     desc: Validate every skill and plugin as each tool that installs them reads them.
@@ -35,6 +36,7 @@ tasks:
       - task: deps:check
       - task: skills:validate
       - task: skills:discover
+      - task: test:ci-dashboard
 
   skills:validate:
     desc: Validate every skill against the Agent Skills specification.
@@ -64,6 +66,19 @@ tasks:
           fi
         done
         exit "$missing"
+
+  test:ci-dashboard:
+    desc: Test the ci-dashboard skill's collector against a PostgreSQL started for it (needs Docker).
+    cmds:
+      - |
+        set -euo pipefail
+        db="$(docker run --detach --rm --env POSTGRES_PASSWORD=test --publish 127.0.0.1::5432 postgres:14-alpine)"
+        trap 'docker rm --force "$db" >/dev/null' EXIT
+        # Over TCP: the image's first start listens on its socket alone while it sets up.
+        for _ in $(seq 60); do docker exec "$db" pg_isready --quiet --host 127.0.0.1 && break; sleep 1; done
+        address="$(docker port "$db" 5432/tcp)"
+        export CI_DASHBOARD_TEST_DATABASE_URL="postgresql://postgres:test@$address/postgres"
+        uv run --no-project --quiet --with 'psycopg[binary]==3.3.10' python scripts/test_ci_collector.py
 
   conventions:
     desc: Check the repository against its pinned conventions release.

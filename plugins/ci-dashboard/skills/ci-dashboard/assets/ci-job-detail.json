@@ -1,0 +1,1708 @@
+{
+  "uid": "ci-job-detail",
+  "title": "CI job detail",
+  "description": "One CI job in depth: each run's time and result, its steps, its failures, its runners, and one run's jobs in order. Open it from the CI pipeline page's job table. Made by the ci-dashboard Agent Skill (https://github.com/musher-dev/sdk-agent-skills).",
+  "tags": [
+    "ci",
+    "ci-dashboard"
+  ],
+  "timezone": "utc",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-45d",
+    "to": "now"
+  },
+  "refresh": "15m",
+  "schemaVersion": 39,
+  "links": [
+    {
+      "title": "CI pipeline",
+      "type": "link",
+      "url": "/d/ci-pipeline",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false,
+      "tooltip": "",
+      "asDropdown": false,
+      "tags": []
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "label": "Data source",
+        "hide": 0,
+        "query": "grafana-postgresql-datasource",
+        "regex": "",
+        "refresh": 1,
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      },
+      {
+        "name": "repository",
+        "type": "query",
+        "label": "Repository",
+        "hide": 0,
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${datasource}"
+        },
+        "query": "SELECT DISTINCT repository FROM ci_workflows ORDER BY 1",
+        "definition": "SELECT DISTINCT repository FROM ci_workflows ORDER BY 1",
+        "refresh": 2,
+        "sort": 0,
+        "regex": "",
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Each repository the collector copies."
+      },
+      {
+        "name": "stage",
+        "type": "custom",
+        "label": "Stage",
+        "hide": 0,
+        "query": "PR checks : pr,Merge queue : merge_queue,Main : main,Release PR : release_pr,Release : release,Background : background",
+        "multi": true,
+        "includeAll": false,
+        "current": {
+          "text": [
+            "PR checks"
+          ],
+          "value": [
+            "pr"
+          ]
+        },
+        "options": [
+          {
+            "text": "PR checks",
+            "value": "pr",
+            "selected": true
+          },
+          {
+            "text": "Merge queue",
+            "value": "merge_queue",
+            "selected": false
+          },
+          {
+            "text": "Main",
+            "value": "main",
+            "selected": false
+          },
+          {
+            "text": "Release PR",
+            "value": "release_pr",
+            "selected": false
+          },
+          {
+            "text": "Release",
+            "value": "release",
+            "selected": false
+          },
+          {
+            "text": "Background",
+            "value": "background",
+            "selected": false
+          }
+        ],
+        "description": "Where a run sits in a change's life: a pull request's checks, the merge queue, the default branch after a merge, the release pull request, a release, or background work (schedules, runs started by hand, GitHub's own)."
+      },
+      {
+        "name": "workflow",
+        "type": "query",
+        "label": "Workflow",
+        "hide": 0,
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${datasource}"
+        },
+        "query": "SELECT DISTINCT coalesce(w.name, r.workflow_name) FROM ci_runs AS r LEFT JOIN ci_workflows AS w ON w.repository = r.repository AND w.workflow_id = r.workflow_id WHERE r.repository = '$repository' AND $__timeFilter(r.created_at) AND r.stage = ANY(ARRAY[$stage]::text[]) ORDER BY 1",
+        "definition": "SELECT DISTINCT coalesce(w.name, r.workflow_name) FROM ci_runs AS r LEFT JOIN ci_workflows AS w ON w.repository = r.repository AND w.workflow_id = r.workflow_id WHERE r.repository = '$repository' AND $__timeFilter(r.created_at) AND r.stage = ANY(ARRAY[$stage]::text[]) ORDER BY 1",
+        "refresh": 2,
+        "sort": 0,
+        "regex": "",
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "The workflow that the closed rows describe, among those that ran in the chosen stages and time range."
+      },
+      {
+        "name": "family",
+        "type": "query",
+        "label": "Job",
+        "hide": 0,
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${datasource}"
+        },
+        "query": "SELECT DISTINCT j.family FROM ci_jobs AS j JOIN ci_runs AS r USING (run_id) LEFT JOIN ci_workflows AS w ON w.repository = r.repository AND w.workflow_id = r.workflow_id WHERE r.repository = '$repository' AND coalesce(w.name, r.workflow_name) = '$workflow' AND j.executed AND $__timeFilter(r.created_at) ORDER BY 1",
+        "definition": "SELECT DISTINCT j.family FROM ci_jobs AS j JOIN ci_runs AS r USING (run_id) LEFT JOIN ci_workflows AS w ON w.repository = r.repository AND w.workflow_id = r.workflow_id WHERE r.repository = '$repository' AND coalesce(w.name, r.workflow_name) = '$workflow' AND j.executed AND $__timeFilter(r.created_at) ORDER BY 1",
+        "refresh": 2,
+        "sort": 0,
+        "regex": "",
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "A job of the chosen workflow; a sharded job's shards are one job here."
+      },
+      {
+        "name": "change_type",
+        "type": "query",
+        "label": "Kind of change",
+        "hide": 0,
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${datasource}"
+        },
+        "query": "SELECT DISTINCT coalesce(r.change_type, '(none)') FROM ci_run_facts AS r WHERE r.repository = '$repository' AND $__timeFilter(r.created_at) ORDER BY 1",
+        "definition": "SELECT DISTINCT coalesce(r.change_type, '(none)') FROM ci_run_facts AS r WHERE r.repository = '$repository' AND $__timeFilter(r.created_at) ORDER BY 1",
+        "refresh": 2,
+        "sort": 0,
+        "regex": "",
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "description": "The Conventional Commits type of the pull request a run belongs to (feat, fix, chore…); releases are 'release', and a title with no type is '(none)'."
+      },
+      {
+        "name": "interval",
+        "type": "custom",
+        "label": "Trend step",
+        "hide": 0,
+        "query": "day : day,week : week",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "day",
+          "value": "day"
+        },
+        "options": [
+          {
+            "text": "day",
+            "value": "day",
+            "selected": true
+          },
+          {
+            "text": "week",
+            "value": "week",
+            "selected": false
+          }
+        ],
+        "description": "Whether the trend charts plot one point a day or a week (UTC)."
+      },
+      {
+        "name": "run",
+        "type": "textbox",
+        "label": "Run",
+        "hide": 0,
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "description": "A run's id, from its GitHub address, for 'One run, job by job'; empty for the latest."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "${family} in ${workflow}. Tiles: last 3 days, against the rest of the range",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "collapsed": false,
+      "pluginVersion": "13.4.1",
+      "panels": []
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Run time",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH tile AS (\nWITH scoped AS MATERIALIZED (\n  SELECT p.hi, j.run_id, j.run_attempt, j.duration_seconds, j.runner_seconds, j.is_finisher, j.result\n  FROM ci_periods($__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS p\n  JOIN ci_job_facts AS j ON j.run_created_at >= p.lo AND j.run_created_at < p.hi\n  WHERE j.repository = '$repository'\n    AND j.workflow = '$workflow'\n    AND j.family = '$family'\n    AND j.stage = ANY(ARRAY[$stage]::text[])\n    AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n    AND j.ran\n),\nattempts AS (\n  SELECT hi, run_id, run_attempt, bool_or(is_finisher) AS last, bool_and(result = 'passed') AS passed,\n    sum(runner_seconds) / 60.0 AS minutes\n  FROM scoped\n  GROUP BY 1, 2, 3\n)\nSELECT p.hi AS \"time\", (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY s.duration_seconds / 60.0) FROM scoped AS s WHERE s.hi = p.hi AND s.result IN ('passed', 'failed')) AS \"Run time\"\nFROM ci_periods($__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS p\nORDER BY p.hi\n)\nSELECT * FROM tile\nWHERE (SELECT \"Run time\" IS NOT NULL FROM tile ORDER BY \"time\" DESC LIMIT 1)\nORDER BY \"time\""
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": true,
+        "percentChangeColorMode": "inverted"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1,
+          "noValue": "none in 3 days"
+        },
+        "overrides": []
+      },
+      "pluginVersion": "13.4.1",
+      "description": "How long the chosen job runs: the median over its executions that passed or failed in the last 3 days; a sharded job's shards each count. The stage and kind of change apply. The arrow compares the last 3 days with the rest of the time range (a range under 6 days is split in half)."
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Machine minutes per run",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH tile AS (\nWITH scoped AS MATERIALIZED (\n  SELECT p.hi, j.run_id, j.run_attempt, j.duration_seconds, j.runner_seconds, j.is_finisher, j.result\n  FROM ci_periods($__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS p\n  JOIN ci_job_facts AS j ON j.run_created_at >= p.lo AND j.run_created_at < p.hi\n  WHERE j.repository = '$repository'\n    AND j.workflow = '$workflow'\n    AND j.family = '$family'\n    AND j.stage = ANY(ARRAY[$stage]::text[])\n    AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n    AND j.ran\n),\nattempts AS (\n  SELECT hi, run_id, run_attempt, bool_or(is_finisher) AS last, bool_and(result = 'passed') AS passed,\n    sum(runner_seconds) / 60.0 AS minutes\n  FROM scoped\n  GROUP BY 1, 2, 3\n)\nSELECT p.hi AS \"time\", (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY s.minutes) FROM attempts AS s WHERE s.hi = p.hi AND s.passed) AS \"Machine minutes per run\"\nFROM ci_periods($__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS p\nORDER BY p.hi\n)\nSELECT * FROM tile\nWHERE (SELECT \"Machine minutes per run\" IS NOT NULL FROM tile ORDER BY \"time\" DESC LIMIT 1)\nORDER BY \"time\""
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": true,
+        "percentChangeColorMode": "inverted"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "noValue": "none in 3 days"
+        },
+        "overrides": []
+      },
+      "pluginVersion": "13.4.1",
+      "description": "What the chosen job costs in one run: its shards' time on machines, added up. The median over the runs in which it passed, in the last 3 days. The stage and kind of change apply. The arrow compares the last 3 days with the rest of the time range (a range under 6 days is split in half)."
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Failure rate",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH tile AS (\nWITH scoped AS MATERIALIZED (\n  SELECT p.hi, j.run_id, j.run_attempt, j.duration_seconds, j.runner_seconds, j.is_finisher, j.result\n  FROM ci_periods($__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS p\n  JOIN ci_job_facts AS j ON j.run_created_at >= p.lo AND j.run_created_at < p.hi\n  WHERE j.repository = '$repository'\n    AND j.workflow = '$workflow'\n    AND j.family = '$family'\n    AND j.stage = ANY(ARRAY[$stage]::text[])\n    AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n    AND j.ran\n),\nattempts AS (\n  SELECT hi, run_id, run_attempt, bool_or(is_finisher) AS last, bool_and(result = 'passed') AS passed,\n    sum(runner_seconds) / 60.0 AS minutes\n  FROM scoped\n  GROUP BY 1, 2, 3\n)\nSELECT p.hi AS \"time\", (SELECT avg(CASE s.result WHEN 'failed' THEN 1.0 WHEN 'passed' THEN 0.0 END) FROM scoped AS s WHERE s.hi = p.hi) AS \"Failure rate\"\nFROM ci_periods($__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS p\nORDER BY p.hi\n)\nSELECT * FROM tile\nWHERE (SELECT \"Failure rate\" IS NOT NULL FROM tile ORDER BY \"time\" DESC LIMIT 1)\nORDER BY \"time\""
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": true,
+        "percentChangeColorMode": "inverted"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1,
+          "noValue": "none in 3 days"
+        },
+        "overrides": []
+      },
+      "pluginVersion": "13.4.1",
+      "description": "The share of the job's executions that failed, of those that passed or failed, in the last 3 days. The stage and kind of change apply. The arrow compares the last 3 days with the rest of the time range (a range under 6 days is split in half)."
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Finishes last",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH tile AS (\nWITH scoped AS MATERIALIZED (\n  SELECT p.hi, j.run_id, j.run_attempt, j.duration_seconds, j.runner_seconds, j.is_finisher, j.result\n  FROM ci_periods($__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS p\n  JOIN ci_job_facts AS j ON j.run_created_at >= p.lo AND j.run_created_at < p.hi\n  WHERE j.repository = '$repository'\n    AND j.workflow = '$workflow'\n    AND j.family = '$family'\n    AND j.stage = ANY(ARRAY[$stage]::text[])\n    AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n    AND j.ran\n),\nattempts AS (\n  SELECT hi, run_id, run_attempt, bool_or(is_finisher) AS last, bool_and(result = 'passed') AS passed,\n    sum(runner_seconds) / 60.0 AS minutes\n  FROM scoped\n  GROUP BY 1, 2, 3\n)\nSELECT p.hi AS \"time\", (SELECT avg(CASE WHEN s.last THEN 1.0 ELSE 0.0 END) FROM attempts AS s WHERE s.hi = p.hi) AS \"Finishes last\"\nFROM ci_periods($__timeFrom()::timestamptz, $__timeTo()::timestamptz) AS p\nORDER BY p.hi\n)\nSELECT * FROM tile\nWHERE (SELECT \"Finishes last\" IS NOT NULL FROM tile ORDER BY \"time\" DESC LIMIT 1)\nORDER BY \"time\""
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": true,
+        "percentChangeColorMode": "inverted"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1,
+          "noValue": "none in 3 days"
+        },
+        "overrides": []
+      },
+      "pluginVersion": "13.4.1",
+      "description": "In how many runs this job finished last, in the last 3 days, leaving out gate jobs: how often it is what the run waits for. The stage and kind of change apply. The arrow compares the last 3 days with the rest of the time range (a range under 6 days is split in half)."
+    },
+    {
+      "id": 3,
+      "type": "xychart",
+      "title": "Each run",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "passed",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT j.started_at AS \"Started\", j.duration_seconds / 60.0 AS \"passed\", j.html_url AS url\nFROM ci_job_facts AS j\nWHERE j.repository = '$repository'\n  AND j.workflow = '$workflow'\n  AND j.family = '$family'\n  AND j.stage = ANY(ARRAY[$stage]::text[])\n  AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n  AND $__timeFilter(j.run_created_at)\n  AND j.ran\n  AND j.result = 'passed'\nORDER BY 1"
+        },
+        {
+          "refId": "failed",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT j.started_at AS \"Started\", j.duration_seconds / 60.0 AS \"failed\", j.html_url AS url\nFROM ci_job_facts AS j\nWHERE j.repository = '$repository'\n  AND j.workflow = '$workflow'\n  AND j.family = '$family'\n  AND j.stage = ANY(ARRAY[$stage]::text[])\n  AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n  AND $__timeFilter(j.run_created_at)\n  AND j.ran\n  AND j.result = 'failed'\nORDER BY 1"
+        },
+        {
+          "refId": "median",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT least(date_trunc('$interval', j.started_at, 'UTC') + interval '1 $interval' / 2, now()) AS \"Started\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY j.duration_seconds / 60.0) AS \"Median a ${interval}\"\nFROM ci_job_facts AS j\nWHERE j.repository = '$repository'\n  AND j.workflow = '$workflow'\n  AND j.family = '$family'\n  AND j.stage = ANY(ARRAY[$stage]::text[])\n  AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n  AND $__timeFilter(j.run_created_at)\n  AND j.ran\n  AND j.result IN ('passed', 'failed')\nGROUP BY date_trunc('$interval', j.started_at, 'UTC')\nORDER BY 1"
+        }
+      ],
+      "options": {
+        "mapping": "manual",
+        "series": [
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Started"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "passed"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 1
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Started"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "failed"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 2
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Started"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byType",
+                "options": "number"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:min",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "show": "points",
+            "pointSize": {
+              "fixed": 5
+            },
+            "lineWidth": 2,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "passed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this job on GitHub",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true,
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open this job on GitHub",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true,
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "median"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "lines"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.axisSoftMin"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": " "
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "13.4.1",
+      "description": "Every execution of the job that passed (green) or failed (red), as a dot at its start, at the height of its run time. A sharded job draws a dot per shard. The line is their median a day or a week. Click a dot to open that job on GitHub."
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Run time by step, a ${interval}",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 15
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH ran AS MATERIALIZED (\n  SELECT j.job_id, date_trunc('$interval', j.run_created_at, 'UTC') AS bucket\n  FROM ci_job_facts AS j\n  WHERE j.repository = '$repository'\n    AND j.workflow = '$workflow'\n    AND j.family = '$family'\n    AND j.stage = ANY(ARRAY[$stage]::text[])\n    AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n    AND $__timeFilter(j.run_created_at)\n    AND j.ran\n    AND j.outcome = 'passed'\n),\nspent AS (\n  SELECT n.bucket, s.name, sum(s.duration_seconds) / 60.0 AS minutes, count(DISTINCT n.job_id) AS jobs\n  FROM ran AS n\n  JOIN ci_steps AS s ON s.job_id = n.job_id\n  WHERE s.duration_seconds IS NOT NULL\n  GROUP BY 1, 2\n),\ncounted AS (SELECT bucket, max(jobs) AS n FROM spent GROUP BY 1),\nlongest AS (SELECT name FROM spent GROUP BY name ORDER BY sum(minutes) DESC LIMIT 8)\nSELECT s.bucket AS \"time\", coalesce(l.name, 'Other steps') AS metric, sum(s.minutes) / min(c.n) AS value\nFROM spent AS s\nJOIN counted AS c USING (bucket)\nLEFT JOIN longest AS l USING (name)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:min",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "auto",
+            "pointSize": 5,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "barAlignment": 0,
+            "gradientMode": "none",
+            "axisSoftMin": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Other steps"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "13.4.1",
+      "description": "One passed execution of the job, split into its steps: minutes each, a bar a day or week; the eight that took most time and the rest together. The mean, so the steps add up to the job. Steps are kept for 120 days unless the collector's settings say otherwise. The marks along the bottom are days on which a change to CI merged: a ci or perf pull request, or one whose title names CI or a workflow. Hover one for the list."
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Results a ${interval}",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 15
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('$interval', j.run_created_at, 'UTC') AS \"time\", j.result AS metric, count(*) AS value\nFROM ci_job_facts AS j\nWHERE j.repository = '$repository'\n  AND j.workflow = '$workflow'\n  AND j.family = '$family'\n  AND j.stage = ANY(ARRAY[$stage]::text[])\n  AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n  AND $__timeFilter(j.run_created_at)\n  AND j.ran\n  AND j.result IS NOT NULL\nGROUP BY 1, 2\nORDER BY 1"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "auto",
+            "pointSize": 5,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "barAlignment": 0,
+            "gradientMode": "none",
+            "axisSoftMin": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "passed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cancelled"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "superseded"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "skipped"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "neutral"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "13.4.1",
+      "description": "How the job's executions ended, a bar a day or week. Cancelled ones were stopped by another job's failure or a newer push. The marks along the bottom are days on which a change to CI merged: a ci or perf pull request, or one whose title names CI or a workflow. Hover one for the list."
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Failures",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT j.completed_at AS \"Failed\", coalesce('#' || j.pr_number, j.head_branch) AS \"Change\",\n  j.run_attempt AS \"Attempt\", j.shard AS \"Shard\", j.failed_step AS \"Failed step\", j.passed_on_retry AS \"Passed on re-run\",\n  j.html_url\nFROM ci_job_facts AS j\nWHERE j.repository = '$repository'\n  AND j.workflow = '$workflow'\n  AND j.family = '$family'\n  AND j.stage = ANY(ARRAY[$stage]::text[])\n  AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n  AND $__timeFilter(j.run_created_at)\n  AND j.outcome = 'failed' AND j.result = 'failed'\nORDER BY j.completed_at DESC\nLIMIT 100"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the job's log",
+                    "url": "${__data.fields.html_url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Attempt"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Shard"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed step"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Passed on re-run"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "yes",
+                        "index": 0
+                      },
+                      "false": {
+                        "text": "no",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "html_url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "13.4.1",
+      "description": "Each failed execution, newest first: the change, the attempt and shard, and the step that failed. Click to open the job's log. A gate's failure that another job caused is left out."
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "By runner",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 33
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT array_to_string(j.labels, ', ') AS \"Runner labels\", count(*) AS \"Runs\",\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY j.duration_seconds) AS \"Median\",\n  percentile_cont(0.9) WITHIN GROUP (ORDER BY j.duration_seconds) AS \"Slowest 1 in 10\"\nFROM ci_job_facts AS j\nWHERE j.repository = '$repository'\n  AND j.workflow = '$workflow'\n  AND j.family = '$family'\n  AND j.stage = ANY(ARRAY[$stage]::text[])\n  AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n  AND $__timeFilter(j.run_created_at)\n  AND j.ran\n  AND j.outcome IN ('passed', 'failed')\nGROUP BY 1\nORDER BY 2 DESC"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest 1 in 10"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "13.4.1",
+      "description": "The job's run time by the runner labels it asked for: how many executions, the median and the slowest 1 in 10."
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "The run below",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 38
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH picked AS (\n  SELECT coalesce(\n    substring('$run' FROM '^[0-9]+$')::bigint,\n    (SELECT j.run_id\n     FROM ci_job_facts AS j\n     WHERE j.repository = '$repository'\n       AND j.workflow = '$workflow'\n       AND j.family = '$family'\n       AND j.stage = ANY(ARRAY[$stage]::text[])\n       AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n       AND $__timeFilter(j.run_created_at)\n       AND j.ran AND j.latest_attempt AND j.outcome IN ('passed', 'failed')\n     ORDER BY j.run_created_at DESC\n     LIMIT 1)) AS run_id\n)\nSELECT r.created_at AS \"Started\", r.run_id AS \"Run\", CASE r.stage WHEN 'pr' THEN 'PR checks' WHEN 'main' THEN 'Main' WHEN 'merge_queue' THEN 'Merge queue' WHEN 'release_pr' THEN 'Release PR' WHEN 'release' THEN 'Release' WHEN 'background' THEN 'Background' ELSE r.stage END AS \"Stage\",\n  coalesce('#' || r.pr_number, r.head_branch) AS \"Change\", r.title AS \"Title\", r.run_attempt AS \"Attempt\",\n  r.outcome AS \"Result\", r.wall_seconds AS \"Run time\", r.html_url\nFROM ci_run_facts AS r\nJOIN picked AS p ON p.run_id = r.run_id\nWHERE r.repository = '$repository'"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Run"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the run in GitHub",
+                    "url": "${__data.fields.html_url}",
+                    "targetBlank": true
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stage"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Attempt"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Result"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "passed": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "failed": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "cancelled": {
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "superseded": {
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "skipped": {
+                        "color": "#8e8e8e",
+                        "index": 4
+                      },
+                      "neutral": {
+                        "color": "blue",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Run time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "html_url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "13.4.1",
+      "description": "The run that 'One run, job by job' draws: the one whose id is in 'Run', or else the latest run of the chosen workflow, in the chosen stages, in which this job ran. Click its id to open it in GitHub."
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "One run, job by job",
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH picked AS (\n  SELECT coalesce(\n    substring('$run' FROM '^[0-9]+$')::bigint,\n    (SELECT j.run_id\n     FROM ci_job_facts AS j\n     WHERE j.repository = '$repository'\n       AND j.workflow = '$workflow'\n       AND j.family = '$family'\n       AND j.stage = ANY(ARRAY[$stage]::text[])\n       AND coalesce(j.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n       AND $__timeFilter(j.run_created_at)\n       AND j.ran AND j.latest_attempt AND j.outcome IN ('passed', 'failed')\n     ORDER BY j.run_created_at DESC\n     LIMIT 1)) AS run_id\n)\nSELECT j.name AS \"Job\", j.start_offset_seconds / 60.0 AS \"Starts after\",\n  CASE WHEN j.outcome = 'passed' THEN j.runner_seconds / 60.0 END AS \"Passed\",\n  CASE WHEN j.outcome = 'failed' THEN j.runner_seconds / 60.0 END AS \"Failed\",\n  CASE WHEN j.outcome NOT IN ('passed', 'failed') THEN j.runner_seconds / 60.0 END AS \"Cancelled\",\n  j.html_url\nFROM ci_job_facts AS j\nJOIN picked AS p ON p.run_id = j.run_id\nWHERE j.repository = '$repository' AND j.latest_attempt AND j.ran\nORDER BY j.start_offset_seconds, j.name"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Job",
+        "stacking": "normal",
+        "showValue": "never",
+        "barWidth": 0.75,
+        "groupWidth": 0.75,
+        "barRadius": 0,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelMaxLength": 48,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:min",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisSoftMin": 0,
+            "axisPlacement": "auto",
+            "axisLabel": ""
+          },
+          "links": [
+            {
+              "title": "Open ${__data.fields.Job} in GitHub",
+              "url": "${__data.fields.html_url}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Starts after"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Passed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cancelled"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "13.4.1",
+      "description": "Every job of the run above, in its latest attempt: the gap is when it started after the attempt did, the bar how long it ran, coloured by result. Skipped jobs, and jobs carried over from an earlier attempt, are left out. Click a bar to open the job in GitHub."
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "name": "CI changes",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${datasource}"
+        },
+        "enable": true,
+        "iconColor": "rgba(143, 59, 184, 0.35)",
+        "filter": {
+          "exclude": false,
+          "ids": [
+            5,
+            6
+          ]
+        },
+        "target": {
+          "refId": "Anno",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH prs AS (\n  SELECT p.number, p.title, p.html_url, p.merged_at, date_trunc('day', p.merged_at, 'UTC') AS day\n  FROM ci_pull_requests AS p\n  WHERE p.repository = '$repository'\n    AND $__timeFilter(p.merged_at)\n    AND NOT p.is_release\n    AND (p.title ~* '^(ci|perf)(\\([^)]*\\))?!?: ' OR p.title ~* '(^|[^.[:alnum:]])(ci|workflows?|github actions?)\\M')\n), ranked AS (\n  SELECT prs.*, row_number() OVER (PARTITION BY day ORDER BY merged_at DESC) AS nth, count(*) OVER (PARTITION BY day) AS total\n  FROM prs\n)\nSELECT max(k.merged_at) AS \"time\",\n  string_agg('<a href=\"' || k.html_url || '\" target=\"_blank\">#' || k.number || '</a> '\n      || replace(replace(replace(k.title, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '<br>' ORDER BY k.merged_at DESC)\n    FILTER (WHERE k.nth <= 8)\n    || CASE WHEN max(k.total) > 8 THEN '<br>and ' || (max(k.total) - 8) || ' more' ELSE '' END AS \"text\",\n  max(k.total) || CASE WHEN max(k.total) = 1 THEN ' change' ELSE ' changes' END AS \"tags\"\nFROM ranked AS k\nGROUP BY k.day\nORDER BY 1"
+        }
+      }
+    ]
+  }
+}

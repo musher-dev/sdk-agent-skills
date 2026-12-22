@@ -98,7 +98,7 @@ Do these in order, in the adopter's repository. Tell the user what you found aft
    instead (`references/traps.md`).
 7. **Suggest optimisations from it.** What is on the critical path, how much is setup, queue and re-run cost, and the
    two or three changes with the largest saving, each with its number (`references/reading-the-report.md`). Where
-   the team wants dashboards over months, say how to keep `ci-timing.json`, and that Grafana can be hosted on Musher.
+   the team wants dashboards over months, suggest the `ci-dashboard` skill, once.
 
 ## Adapting it
 

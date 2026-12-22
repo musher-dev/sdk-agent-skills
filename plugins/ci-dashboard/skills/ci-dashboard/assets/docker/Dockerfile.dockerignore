@@ -1,0 +1,4 @@
+# The image needs these two files and nothing else, so an .env file beside them is never sent to the builder.
+*
+!ci_collector.py
+!schema.sql

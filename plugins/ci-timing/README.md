@@ -52,8 +52,8 @@ instructions; the agent edits your repository's workflows only as you ask, in a 
 - **The agent** reads your repository's workflows and, to read a report, your runs through whatever GitHub access you
   have given it.
 
-The skill may mention that a team wanting long-term CI dashboards can host Grafana on Musher. That is a suggestion
-only; nothing in the plugin deploys anything or sends reports anywhere.
+The skill may mention the `ci-dashboard` skill to a team that wants long-term CI dashboards. That is a suggestion only;
+nothing in this plugin deploys anything or sends reports anywhere.
 
 Source, issues and releases: [musher-dev/sdk-agent-skills](https://github.com/musher-dev/sdk-agent-skills).
 

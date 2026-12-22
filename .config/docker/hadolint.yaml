@@ -1,0 +1,4 @@
+# hadolint: Dockerfile lint (IMAGE-07). Docs: https://github.com/hadolint/hadolint
+# Run by `task lint` and the Validate workflow's Conventions job. The one
+# Dockerfile is the ci-dashboard skill's, which its users copy.
+failure-threshold: warning

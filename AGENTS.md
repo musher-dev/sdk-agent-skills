@@ -65,8 +65,24 @@ error, made confidently.
 - **The default dictionary is the public one.** `scripts/step-verbs.json` is converted from the step verb dictionary
   in [musher-dev/engineering-conventions](https://github.com/musher-dev/engineering-conventions)
   (`definitions/github-actions/step-verbs.yml`), as `{phases, verbs, rejected}`. Change it there first, then here.
-- **Grafana on Musher is a suggestion, once.** The skill may suggest hosting Grafana on Musher for long-term dashboards,
-  with public links only; it never deploys anything or sends a report anywhere.
+- **Long-term dashboards are the `ci-dashboard` skill's job.** This one may suggest it once; it never deploys anything or
+  sends a report anywhere.
+
+## Rules for the ci-dashboard plugin only
+
+- **Every fact cites a public primary source you opened and checked when you wrote it**: docs.github.com, grafana.com/docs,
+  postgresql.org and docs.musher.dev. A number the collector measured says so, and when.
+- **No private repository names, private URLs or internal numbers**, in the pages' queries and titles too. Examples use
+  generic names.
+- **The collector only reads from GitHub**, needs nothing but `psycopg`, and never logs the token or the database's
+  password. The publisher uses the standard library only.
+- **A definition lives in one place:** what one run says in `ci_collector.py`, what needs several runs in a view of
+  `schema.sql`. A panel's query never defines "failed", "gate" or "shard" again.
+- **The two pages keep `pluginVersion` on every panel.** Without it Grafana 12 migrates the scatter charts as if they
+  were from before 11.1, and they show only "Err".
+- **Grafana on Musher is a suggestion**, only to a user who has no Grafana, with the live price read when it is made.
+  Never write a price into the skill.
+- **`task test:ci-dashboard` runs the collector's tests** against a PostgreSQL that it starts and removes.
 
 ## Known gaps the musher skill states, and removes once they're fixed
 
