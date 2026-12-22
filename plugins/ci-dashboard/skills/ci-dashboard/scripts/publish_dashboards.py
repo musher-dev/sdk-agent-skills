@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Publish the two CI pages to a Grafana, set to one repository, through Grafana's HTTP API.
+"""Publish the two CI pages to a Grafana through its HTTP API, or open the ones it has on one more repository.
 
 Part of the ci-dashboard Agent Skill (https://github.com/musher-dev/sdk-agent-skills, MIT). It needs Python 3.11 or
-later and nothing outside the standard library. Run it again to publish a changed page: the pages keep their addresses.
+later and nothing outside the standard library.
 
+    GRAFANA_TOKEN=... python3 publish_dashboards.py --grafana https://grafana.example.com --find
     GRAFANA_TOKEN=... python3 publish_dashboards.py --grafana https://grafana.example.com \\
         --repository OWNER/NAME --pr-workflow "CI" [--pr-workflow "Lint"] ci-pipeline.json ci-job-detail.json
+
+--find changes nothing: it lists the CI pages this Grafana has, and the repositories its databases hold. One pair of
+pages shows every repository, so the second command leaves pages that are there as they are, and answers with their
+addresses, opened on the repository. --replace publishes a changed page over them.
 
 The token is a Grafana service account's, with the Editor role; or set GRAFANA_USER and GRAFANA_PASSWORD, for a Grafana
 on this machine. It asks the data source for the repository first, so it stops before publishing when the data source,
@@ -19,6 +24,7 @@ import base64
 import http.client
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -28,6 +34,8 @@ from typing import Any
 
 SOURCE_TYPE = "grafana-postgresql-datasource"
 TAG = "ci-dashboard"
+# How a page that something else made says it is about CI.
+CI_TITLE = re.compile(r"\bCI\b|\bGitHub Actions\b", re.IGNORECASE)
 
 
 class PublishError(Exception):
@@ -73,9 +81,22 @@ class Grafana:
         except ValueError:
             raise PublishError(f"{method} {path}: the answer is not JSON; is {self.url} a Grafana?") from None
 
+    def pages(self, **query: str) -> list[dict[str, Any]]:
+        """The pages that match and that this token may see."""
+        return self.call("GET", "/api/search?" + urllib.parse.urlencode({"type": "dash-db", "limit": 5000} | query)) or []
+
+    def page(self, uid: str) -> dict[str, Any] | None:
+        return self.call("GET", f"/api/dashboards/uid/{urllib.parse.quote(uid, safe='')}")
+
+    def sources(self) -> list[dict[str, Any]]:
+        return [item for item in self.call("GET", "/api/datasources") or [] if item.get("type") == SOURCE_TYPE]
+
+    def repositories(self, uid: str) -> list[str]:
+        return self.query(uid, "SELECT DISTINCT repository FROM ci_workflows ORDER BY 1")
+
     def source(self, wanted: str | None) -> dict[str, Any]:
         """The PostgreSQL data source to read: the one asked for, by uid or name, or the only one there is."""
-        sources = [item for item in self.call("GET", "/api/datasources") or [] if item.get("type") == SOURCE_TYPE]
+        sources = self.sources()
         if wanted:
             sources = [item for item in sources if wanted in (item["uid"], item["name"])]
         if len(sources) == 1:
@@ -110,9 +131,52 @@ def choose(page: dict[str, Any], choices: dict[str, Any]) -> None:
             variable["current"] = {"text": text, "value": value[1] if variable["name"] == "datasource" else value}
 
 
-def publish(grafana: Grafana, page: dict[str, Any], folder: str | None, *, replace: bool) -> str:
-    there = grafana.call("GET", f"/api/dashboards/uid/{page['uid']}")
-    if there and TAG not in (there["dashboard"].get("tags") or []) and not replace:
+def opens_with(page: dict[str, Any], name: str) -> Any:
+    """The value that a page's variable opens with, or None."""
+    for variable in page.get("templating", {}).get("list") or []:
+        if variable.get("name") == name:
+            return (variable.get("current") or {}).get("value") or None
+    return None
+
+
+def find(grafana: Grafana) -> None:
+    """Say which CI pages this Grafana has, and which repositories its databases hold. Changes nothing."""
+    found = False
+    ours = {item["uid"]: item for item in grafana.pages(tag=TAG)}
+    for uid, item in ours.items():
+        found, live = True, grafana.page(uid)
+        repository = opens_with(live["dashboard"], "repository") if live else None
+        print(f"page: {item['title']}, {grafana.url}/d/{uid}, opens on {repository or 'no repository'}")
+    others = [item for query in ("CI", "GitHub Actions") for item in grafana.pages(query=query)]
+    for uid, title in {item["uid"]: item["title"] for item in others}.items():
+        if uid not in ours and CI_TITLE.search(title):
+            found = True
+            print(f"page made by something else: {title}, {grafana.url}/d/{uid}")
+    for source in grafana.sources():
+        name = f"{source['name']} ({source['uid']})"
+        try:
+            repositories = grafana.repositories(source["uid"])
+        except PublishError:  # Most often another application's database, which has no such table.
+            print(f"data source: {name} has no CI history that Grafana can read")
+            continue
+        found = True
+        print(f"data source: {name} holds {', '.join(repositories) or 'no repository yet'}")
+    if not found:
+        print("no CI pages and no CI history here yet")
+
+
+def address_of(grafana: Grafana, uid: str, choices: dict[str, Any]) -> str:
+    """The address people use, whatever root_url Grafana is set to, opened on these choices."""
+    query = {f"var-{name}": value[1] if name == "datasource" else value for name, value in choices.items() if value}
+    return f"{grafana.url}/d/{uid}?{urllib.parse.urlencode(query, doseq=True)}"
+
+
+def publish(grafana: Grafana, page: dict[str, Any], choices: dict[str, Any], folder: str | None, *,
+            replace: bool) -> str:
+    there = grafana.page(page["uid"])
+    if there and not replace:
+        if TAG in (there["dashboard"].get("tags") or []):
+            return f"already there, left as it is: {address_of(grafana, page['uid'], choices)}"
         raise PublishError(f"Grafana has another page at /d/{page['uid']}, called {there['dashboard'].get('title')}; "
                            "change uid and the links in both files, or pass --replace")
     folder_uid = there["meta"].get("folderUid") if there else None
@@ -121,27 +185,34 @@ def publish(grafana: Grafana, page: dict[str, Any], folder: str | None, *, repla
         folder_uid = next((item["uid"] for item in folders if item["title"] == folder), None)
         if folder_uid is None:
             folder_uid = grafana.call("POST", "/api/folders", {"title": folder})["uid"]
+    choose(page, choices)
     answer = grafana.call("POST", "/api/dashboards/db", {
-        "dashboard": page | {"id": None}, "folderUid": folder_uid or "", "overwrite": True,
+        "dashboard": page | {"id": None}, "folderUid": folder_uid or "", "overwrite": replace,
         "message": "Published by publish_dashboards.py"})
     if not answer:
         raise PublishError("Grafana did not take the page: no such folder")
-    # The address people use, whatever root_url Grafana is set to.
-    return f"{grafana.url}/d/{page['uid']}"
+    return f"published: {grafana.url}/d/{page['uid']}"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
-    parser.add_argument("pages", nargs="+", type=Path, help="ci-pipeline.json and ci-job-detail.json")
+    parser.add_argument("pages", nargs="*", type=Path, help="ci-pipeline.json and ci-job-detail.json")
     parser.add_argument("--grafana", required=True, metavar="URL")
-    parser.add_argument("--repository", required=True, metavar="OWNER/NAME", help="the one the pages open with")
-    parser.add_argument("--pr-workflow", action="append", required=True, metavar="NAME",
+    parser.add_argument("--find", action="store_true",
+                        help="only list the CI pages and the repositories that are there, and change nothing")
+    parser.add_argument("--repository", metavar="OWNER/NAME", help="the one that new or replaced pages open with")
+    parser.add_argument("--pr-workflow", action="append", metavar="NAME",
                         help="a workflow that a pull request waits for, by its name on GitHub; repeat it for each. The "
                              "first is the one the closed rows describe")
     parser.add_argument("--source", metavar="UID", help="the PostgreSQL data source; needed only when there are several")
     parser.add_argument("--folder", metavar="TITLE", help="the folder to put the pages in, made if it is not there")
-    parser.add_argument("--replace", action="store_true", help="replace a page of the same uid that this did not make")
+    parser.add_argument("--replace", action="store_true",
+                        help="publish over the pages that are there, and over every change made to them in Grafana")
+    parser.add_argument("--second-set", action="store_true",
+                        help="make new pages although this Grafana has CI pages at other addresses")
     options = parser.parse_args()
+    if not options.find and not (options.pages and options.repository and options.pr_workflow):
+        parser.error("give the pages, --repository and --pr-workflow; or --find")
     token, user = os.environ.get("GRAFANA_TOKEN"), os.environ.get("GRAFANA_USER")
     if token:
         authorization = f"Bearer {token}"
@@ -155,10 +226,23 @@ def main() -> int:
         parser.error("--grafana must start with https://, unless it is this machine")
     grafana = Grafana(options.grafana, authorization)
     try:
-        source = grafana.source(options.source)
-        repositories = grafana.query(source["uid"], "SELECT DISTINCT repository FROM ci_workflows ORDER BY 1")
+        if options.find:
+            find(grafana)
+            return 0
+        pages = [json.loads(path.read_text(encoding="utf-8")) for path in options.pages]
+        there = [item["uid"] for item in grafana.pages(tag=TAG)]
+        shared = [page["uid"] for page in pages if page["uid"] in there]
+        if there and not shared and not options.second_set:
+            raise PublishError(f"this Grafana has CI pages already, at {', '.join(f'/d/{uid}' for uid in there)}: they "
+                               "show every repository in their database. Give both files their uid to use them, or pass "
+                               "--second-set to make others")
+        # Pages that are there say which database they read.
+        reads = opens_with(grafana.page(shared[0])["dashboard"], "datasource") if shared else None
+        source = grafana.source(options.source or reads)
+        repositories = grafana.repositories(source["uid"])
         if options.repository not in repositories:
-            raise PublishError(f"the database has no {options.repository} yet; it has: {', '.join(repositories) or 'none'}")
+            raise PublishError(f"the database has no {options.repository} yet; it has: "
+                               f"{', '.join(repositories) or 'none'}. Is it in the collector's CI_REPOSITORIES?")
         workflows = grafana.query(source["uid"], "SELECT DISTINCT name FROM ci_workflows WHERE repository = "
                                   f"{quoted(options.repository)} ORDER BY 1")
         unknown = [name for name in options.pr_workflow if name not in workflows]
@@ -177,10 +261,8 @@ def main() -> int:
             "workflow": options.pr_workflow[0],
             "family": slowest[0] if slowest else "",
         }
-        for path in options.pages:
-            page = json.loads(path.read_text(encoding="utf-8"))
-            choose(page, choices)
-            print(publish(grafana, page, options.folder, replace=options.replace))
+        for page in pages:
+            print(publish(grafana, page, choices, options.folder, replace=options.replace))
     except (PublishError, OSError, ValueError, KeyError) as error:
         print(f"publish_dashboards.py: {error}", file=sys.stderr)
         return 1

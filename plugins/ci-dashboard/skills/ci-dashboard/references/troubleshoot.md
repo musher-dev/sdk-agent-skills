@@ -30,6 +30,7 @@ Run it with `--check`: it tests each thing it needs and names what is missing.
 | "Missing run numbers" is above 0 | Usually runs that someone deleted on GitHub. Open the workflow on GitHub on that day: if GitHub does not list them either, the copy is right |
 | "Runs that cannot be read" is above 0 | GitHub refused their jobs. "Problems" has its answer for each |
 | "Stuck runs" is above 0 | GitHub has not finished a run a day after it was created. Cancel it on GitHub |
+| A repository's "Data age" turned red after another one was added | Its name dropped out of `CI_REPOSITORIES`, or the new token does not cover it. The log names the repositories the collector copies |
 | Each shard is a job of its own | `CI_SHARD_PATTERN` does not match the team's names (`references/collector.md`, Settings) |
 | Releases count as changes | Set `CI_RELEASE_BRANCH_PATTERN` or `CI_RELEASE_COMMIT_PATTERN` |
 | "Each run" shows only "Err" | The panel lost its `pluginVersion` (`references/dashboards.md`, Adapting the pages) |
@@ -62,6 +63,8 @@ Ask the user first. It copies back only what GitHub still has, from `CI_SINCE` o
 | `403 … needs the Editor role` | Give the service account the Editor role |
 | `Grafana has no PostgreSQL data source` | Add one that signs in as the role that only reads |
 | `choose a data source with --source` | Pass the one that reads the collector's database |
-| `the database has no OWNER/NAME yet` | Wait for the collector's first pass, or check `CI_REPOSITORIES` |
+| `the database has no OWNER/NAME yet` | Add it to `CI_REPOSITORIES`, or wait for the collector's first pass over it |
+| `this Grafana has CI pages already` | Use those: they have a repository menu (`references/dashboards.md`, Publishing them) |
+| `already there, left as it is` | Not an error. Open the address it gives. To publish a changed page, pass `--replace` |
 | `has no workflow called …` | Use the workflow's name as GitHub shows it, not its file name. The message lists them |
 | `Grafana has another page at /d/…` | Another page has this address. Change `uid` in both files, or pass `--replace` if it may go |

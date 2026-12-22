@@ -12,6 +12,9 @@ pages read it. The copy keeps history that GitHub deletes. If you have a Grafana
 suggests running one on [Musher](https://musher.dev), shows you the price first, and offers a free version that runs on
 your laptop.
 
+One pair of pages shows all your repositories. Once you have them, ask it to "add this repository to our CI dashboard":
+it finds the pages and adds the repository to their menu, and builds nothing twice.
+
 ## Install
 
 In Claude Code 2.1.275 or later:

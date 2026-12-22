@@ -8,6 +8,7 @@ Suggest this to a user who has no Grafana. If they have one, use that instead.
 
 ## Contents
 
+- [Look for one first](#look-for-one-first)
 - [Who does what](#who-does-what)
 - [Say what it costs](#say-what-it-costs)
 - [Let Musher pull the image](#let-musher-pull-the-image)
@@ -16,6 +17,17 @@ Suggest this to a user who has no Grafana. If they have one, use that instead.
 - [Get the GitHub token in](#get-the-github-token-in)
 - [Make the first admin and a Grafana token](#make-the-first-admin-and-a-grafana-token)
 - [Change it later](#change-it-later)
+
+## Look for one first
+
+A teammate may have deployed it already. `read_deployments(action=list_deployments)` lists the organization's apps, and
+names the nodes of each under `status.standing.components`. Go through every page of the answer: `search` matches only an
+app's name, which can be anything.
+
+- **An app with a node `collector`** is most likely this dashboard. Open it with `publish_dashboards.py --find` to be
+  sure, and add the repository to it ([Change it later](#change-it-later)). Don't deploy a second one.
+- **A Grafana without a collector:** ask the user whether to use it, with a collector and a database beside it
+  (`references/collector.md`, Where it can run).
 
 ## Who does what
 
@@ -102,8 +114,12 @@ tab. Everyone starts as a Viewer in Grafana.
 
 ## Change it later
 
-- **Another repository, or a new token:** ask for the setting again, as in [Get the GitHub token
-  in](#get-the-github-token-in).
+- **Another repository:** the collector's log names the repositories it copies now, after `collecting`. Ask for the
+  setting `repositories` as in [Get the GitHub token in](#get-the-github-token-in), and give the user the whole list to
+  type: those names, then the new one, separated by commas. If they need a new token for it, ask for `githubToken` in the
+  same request. Don't send `parameters` with `update_deployment` yourself: they replace the current ones, and you cannot
+  read the token to send it again.
+- **A new token:** ask for `githubToken` again, the same way.
 - **A new collector image:** a new version of the component with the new `image`, a new version of the blueprint that
   names it, then `manage_deployment(action=update_deployment)` with `revision` alone, so that every typed value stays.
   Only the parts that changed restart.

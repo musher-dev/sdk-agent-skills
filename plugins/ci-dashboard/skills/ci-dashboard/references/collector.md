@@ -12,6 +12,7 @@ The collector keeps runs and jobs for good, and steps for `CI_KEEP_STEPS_DAYS`.
 - [The token](#the-token)
 - [Settings](#settings)
 - [The first copy](#the-first-copy)
+- [Another owner's repositories](#another-owners-repositories)
 - [Where it can run](#where-it-can-run)
 - [The image](#the-image)
 - [The two database roles](#the-two-database-roles)
@@ -25,7 +26,7 @@ The user makes it on GitHub, under **Settings > Developer settings > Personal ac
 | Field | Choose |
 | --- | --- |
 | Resource owner | The organization or person that owns the repositories |
-| Repository access | Only the repositories the dashboard is about |
+| Repository access | Only the repositories the dashboard is about, all of them |
 | Permissions | Repository permissions: **Actions, read-only** and **Pull requests, read-only**, and nothing else |
 | Expiration | A date the team will remember. When the token expires the pages stop moving and "Data age" turns red |
 
@@ -46,7 +47,7 @@ All come from the environment. Only the first three are required.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `CI_REPOSITORIES` | | `OWNER/NAME`, or several separated by commas |
+| `CI_REPOSITORIES` | | `OWNER/NAME`, or several separated by commas. To add one, keep the others: one that drops out is no longer copied, and its history stays |
 | `GITHUB_TOKEN` | | The token above |
 | `DATABASE_URL` | | `postgresql://user:password@host:5432/name`, as the role that writes |
 | `CI_SINCE` | 30 days ago | The first day to copy, such as `2026-01-31` |
@@ -75,6 +76,23 @@ last days are right early, and the trends fill in backwards.
 - For a busy repository start with a nearer `CI_SINCE`. Setting it further back later is safe: the collector goes on
   from where it is.
 - "Runs still to read", under Data quality, counts down to 0.
+
+A repository added later is copied from `CI_SINCE` too, beside the others. They share the token's calls, so its first
+copy slows theirs down a little. The log names a repository that the token cannot read, and the others go on.
+
+## Another owner's repositories
+
+[A token is limited to one user's or one organization's
+resources](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens),
+and the collector takes one token. For the private repositories of a second owner, keep the same Grafana and the same
+pages, and add:
+
+1. a second database in the same PostgreSQL ([The two database roles](#the-two-database-roles)),
+2. a second collector that writes to it, with that owner's token,
+3. a second data source in Grafana that reads it.
+
+The pages have a data source menu beside the repository menu. `publish_dashboards.py --source` with the new data source
+answers with the addresses that open there.
 
 ## Where it can run
 

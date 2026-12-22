@@ -80,9 +80,12 @@ error, made confidently.
   `schema.sql`. A panel's query never defines "failed", "gate" or "shard" again.
 - **The two pages keep `pluginVersion` on every panel.** Without it Grafana 12 migrates the scatter charts as if they
   were from before 11.1, and they show only "Err".
+- **One pair of pages for every repository.** The skill looks for a Grafana and its CI pages first, and a new repository
+  joins them. `publish_dashboards.py` never changes a page that is there unless it is told to with `--replace`.
 - **Grafana on Musher is a suggestion**, only to a user who has no Grafana, with the live price read when it is made.
   Never write a price into the skill.
-- **`task test:ci-dashboard` runs the collector's tests** against a PostgreSQL that it starts and removes.
+- **`task test:ci-dashboard` runs the publisher's tests** against a made-up Grafana, **and the collector's** against a
+  PostgreSQL that it starts and removes.
 
 ## Known gaps the musher skill states, and removes once they're fixed
 

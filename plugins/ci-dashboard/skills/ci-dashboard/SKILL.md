@@ -8,11 +8,12 @@ description: >-
   into PostgreSQL with a small bundled collector, and publishes two ready-made
   Grafana pages, "CI pipeline" and "CI job detail". Uses the Grafana the team
   already has, or suggests running one on Musher, or runs everything on a
-  laptop to try it. Use when the user wants a CI dashboard, GitHub Actions
-  metrics or trends in Grafana, CI duration, cost, failure rate or flaky jobs
-  over time, or to host Grafana for CI. Not for a report on each pull request
-  (the ci-timing skill), general Grafana or alerting questions, fixing a
-  failing build, or CI systems other than GitHub Actions.
+  laptop to try it. When the pages exist, adds the repository to them. Use when
+  the user wants a CI dashboard, another repository on the one they have,
+  GitHub Actions metrics or trends in Grafana, CI duration, cost, failure rate
+  or flaky jobs over time, or to host Grafana for CI. Not for a report on each
+  pull request (the ci-timing skill), general Grafana or alerting questions,
+  fixing a failing build, or CI systems other than GitHub Actions.
 license: MIT
 compatibility: >-
   For repositories whose CI runs on GitHub Actions. Needs PostgreSQL 14 or
@@ -35,18 +36,21 @@ Three parts make it work. A **collector**, one small container, copies CI histor
 
 ## Rules that always apply
 
-1. **Ask before anything that costs money.** Suggest Grafana on Musher only to a user who has none, show the live price
+1. **One pair of pages for every repository.** Look for a Grafana, a collector and CI pages before you build anything,
+   and add the repository to what is there. Never make a second set, or replace a page that is there, unless the user
+   asks for it.
+2. **Ask before anything that costs money.** Suggest Grafana on Musher only to a user who has none, show the live price
    first, and wait for a clear yes. An existing Grafana, or the laptop version, is always an answer too.
-2. **Never ask for a secret in the chat, and never print one.** The user types the GitHub token, database passwords and
+3. **Never ask for a secret in the chat, and never print one.** The user types the GitHub token, database passwords and
    the Grafana token where they are used: a deploy form, a secret store or an `.env` file that git ignores.
-3. **The GitHub token only reads:** Actions and pull requests, on the chosen repositories only
+4. **The GitHub token only reads:** Actions and pull requests, on the chosen repositories only
    (`references/collector.md`, The token).
-4. **Grafana signs in to the database as a role that can only read.** Grafana runs whatever SQL a page sends, so its
+5. **Grafana signs in to the database as a role that can only read.** Grafana runs whatever SQL a page sends, so its
    data source must never use the collector's role.
-5. **Change the repository only through a pull request**, following its own `AGENTS.md`, `CLAUDE.md` or
+6. **Change the repository only through a pull request**, following its own `AGENTS.md`, `CLAUDE.md` or
    `CONTRIBUTING.md`, and pin every action to a full commit SHA.
-6. **Compare with GitHub before you say it works.** Three numbers, read from both sides (step 6).
-7. **State only numbers you read**, with where you read them. A first copy is not complete until the page's "Runs still
+7. **Compare with GitHub before you say it works.** Three numbers, read from both sides (step 6).
+8. **State only numbers you read**, with where you read them. A first copy is not complete until the page's "Runs still
    to read" is 0.
 
 ## Files
@@ -59,7 +63,7 @@ Three parts make it work. A **collector**, one small container, copies CI histor
 | `references/troubleshoot.md` | What each error means and what to do about it |
 | `scripts/ci_collector.py` | The collector. `--check` tests its settings, `--once` makes one full copy, and no flag runs it for good |
 | `scripts/schema.sql` | The tables, views and functions, each explained. The collector applies it at every start |
-| `scripts/publish_dashboards.py` | Publishes the two pages to a Grafana through its HTTP API. Standard library only |
+| `scripts/publish_dashboards.py` | Publishes the two pages to a Grafana through its HTTP API, or opens the ones it has on one more repository. `--find` only looks. Standard library only |
 | `assets/ci-pipeline.json`, `assets/ci-job-detail.json` | The two pages |
 | `assets/docker/Dockerfile`, `assets/docker/Dockerfile.dockerignore`, `assets/build-collector.yml` | The collector's image, and the workflow that builds it in the user's repository |
 | `assets/docker/compose.yaml` | PostgreSQL, collector and Grafana on one machine, to try it for free |
@@ -73,10 +77,15 @@ Do these in order. Tell the user what you found after step 1 and before step 2.
    on `pull_request` and hold the required checks. Note sharded jobs (`test (1, 4)`), release branches and titles, and
    how many runs a day there are (`gh run list --limit 200 --json createdAt`). If the CI is not GitHub Actions, stop
    and say so.
-2. **Ask one question: do you already have a Grafana?**
-   - **Yes:** use it. Ask which PostgreSQL the collector may write to, and where the collector can run
+2. **Look for what is there already.** Ask one question: do you already have a Grafana? If the session has Musher's
+   tools, look there yourself too (`references/grafana-on-musher.md`, Look for one first). If there is one, run
+   `scripts/publish_dashboards.py --find` on it: it lists the CI pages, and the repositories their database holds.
+   - **It has these pages:** go to [Adding a repository](#adding-a-repository). Build nothing.
+   - **It has a CI page that something else made:** show it to the user, and ask whether the repository should join that
+     one, through whatever fills it, or whether they want these two pages beside it.
+   - **It has none:** use this Grafana. Ask which PostgreSQL the collector may write to, and where the collector can run
      (`references/collector.md`, Where it can run).
-   - **No:** recommend Grafana on Musher first: hosted, with its database and the collector in one app, and open to the
+   - **There is no Grafana:** recommend Grafana on Musher first: hosted, with its database and the collector in one app, and open to the
      whole team. Show what it costs now (`references/grafana-on-musher.md`). If they don't want to pay, or only want a
      look, the laptop version is free, for one person on one machine (`assets/docker/compose.yaml`).
 3. **Add the collector to the repository**, in a pull request: `scripts/ci_collector.py`, `scripts/schema.sql` and
@@ -94,9 +103,27 @@ Do these in order. Tell the user what you found after step 1 and before step 2.
 7. **Hand it over.** Give the user the two addresses, the day the first copy will be complete, and what to look at
    first: the slowest job in "Finishes last", and the job with the highest failure rate. Suggest changes; make none.
 
+## Adding a repository
+
+The pages have a repository menu, and one collector copies every repository into one database. So a new repository needs
+one more name in the collector's list, and no Grafana, image, workflow, database or page of its own.
+
+1. **Read its CI** (step 1). The patterns for shards and releases hold for every repository. If its names follow another
+   rule, widen the pattern so that it matches both.
+2. **Let the token read it.** The user adds it to the token's repositories on GitHub, or makes a new token that covers
+   the old repositories and this one. A token covers the repositories of one owner; for another owner's, see
+   `references/collector.md`, Another owner's repositories.
+3. **Add its name to `CI_REPOSITORIES`, after the names that are there**, where the collector gets its settings. Read
+   the list first: a repository that drops out of it is no longer copied. Then restart the collector.
+4. **Run `scripts/publish_dashboards.py` as in step 5**, once the collector's log counts the new repository's runs. It
+   leaves the pages as they are, and answers with their addresses, opened on the new repository. Don't pass
+   `--replace`, and don't remove a panel that the other repositories use.
+5. **Compare the new repository with GitHub** (step 6). Then choose an old one in the menu: its "Data age" must still be
+   green.
+
 ## Adapting it
 
-- **Several repositories:** list them all in `CI_REPOSITORIES`. The pages have a repository menu.
+- **Several repositories from the start:** list them all in `CI_REPOSITORIES`.
 - **Another shard naming:** set `CI_SHARD_PATTERN` (`references/collector.md`, Settings).
 - **Release pull requests:** set `CI_RELEASE_BRANCH_PATTERN` or `CI_RELEASE_COMMIT_PATTERN`, or releases count as
   changes.

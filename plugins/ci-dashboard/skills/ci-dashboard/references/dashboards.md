@@ -5,11 +5,22 @@ the views and tables in `scripts/schema.sql`, through one PostgreSQL data source
 
 ## Contents
 
+- [Looking first](#looking-first)
 - [Publishing them](#publishing-them)
 - [What each row answers](#what-each-row-answers)
 - [How to read the numbers](#how-to-read-the-numbers)
 - [Adapting the pages](#adapting-the-pages)
 - [Adding a panel](#adding-a-panel)
+
+## Looking first
+
+```bash
+python3 publish_dashboards.py --grafana https://grafana.example.com --find
+```
+
+It changes nothing. It lists the CI pages this Grafana has, the one each opens on, other pages whose title says CI or
+GitHub Actions, and the repositories that each PostgreSQL data source holds. It sees what the token may see: if the user
+knows a page that is not in the list, the token has no access to its folder.
 
 ## Publishing them
 
@@ -27,8 +38,13 @@ python3 publish_dashboards.py --grafana https://grafana.example.com \
   sets it in the shell that runs the script. Have them delete it afterwards, or give it an expiry date: by default it has
   none.
 - `--source` names the data source when Grafana has several PostgreSQL ones, and `--folder` puts the pages in a folder.
-- Publishing again replaces both pages at the same addresses, **and any change made to them in Grafana**. Keep the
-  changed JSON files in the repository, and change them there.
+- **Pages that are there stay as they are.** The script answers with their addresses, opened on `--repository`: that is
+  all a second repository needs. It reads the data source that the pages read, unless `--source` names another.
+- It stops if this Grafana has the pages at other addresses, because someone changed `uid`: those show every repository
+  too. `--second-set` makes new ones all the same, for a team that asks for its own.
+- `--replace` publishes a changed page at the same address, **over any change made to it in Grafana**, for everyone who
+  uses it. Name the repository that the page opens on now (`--find` says which). Keep the changed JSON files in the
+  repository, and change them there.
 
 ## What each row answers
 
@@ -64,7 +80,8 @@ Every panel explains itself: hover the "i" beside its title.
 
 ## Adapting the pages
 
-Edit copies of the two JSON files, publish them, and look at the result.
+Edit copies of the two JSON files, publish them, and look at the result. Once the pages are there, that takes
+`--replace`. If several repositories share them, remove a panel only if none of them uses it.
 
 | When | Do |
 | --- | --- |
