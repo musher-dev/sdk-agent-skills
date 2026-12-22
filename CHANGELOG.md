@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.4](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.3...v0.4.4) (2026-12-22)
+
+
+### Features
+
+* **plugin:** add ci-dashboard, a team's own Grafana CI pages ([#41](https://github.com/musher-dev/sdk-agent-skills/issues/41)) ([f862ced](https://github.com/musher-dev/sdk-agent-skills/commit/f862ced8d4ad06ec538bac591f390135d031f270))
+
+
+### Bug Fixes
+
+* **skill:** list Grafana in the musher skill's Catalog index ([#44](https://github.com/musher-dev/sdk-agent-skills/issues/44)) ([fd3cf24](https://github.com/musher-dev/sdk-agent-skills/commit/fd3cf24c352ac3ca9ae458aa6c65117ce152cda3))
+
 ## [0.4.3](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.2...v0.4.3) (2026-12-14)
 
 
