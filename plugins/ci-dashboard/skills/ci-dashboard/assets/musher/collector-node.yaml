@@ -1,0 +1,46 @@
+# The CI collector as a third part of a Grafana app on Musher, beside its
+# database. Part of the ci-dashboard Agent Skill
+# (https://github.com/musher-dev/sdk-agent-skills, MIT).
+#
+# Not a whole blueprint: add `collector` to `spec.nodes`, and the three
+# parameters to `spec.parameters`, of the organization's own copy of the
+# catalog's `grafana` blueprint. That one already has the node `db` and the
+# parameter `dataWriterPassword`, which Musher generates.
+#
+# Set `componentRef` to the id of the component made from
+# collector-component.yaml.
+spec:
+  nodes:
+    collector:
+      componentRef: 00000000-0000-0000-0000-000000000000
+      revision: 1
+      compute:
+        profile: general.economy.nano
+      startAfter:
+        - node: db
+          condition: READY
+      bindings:
+        repositories:
+          parameter: repositories
+        githubToken:
+          parameter: githubToken
+        databaseURL:
+          # yamllint disable-line rule:line-length
+          template: postgresql://data_writer:${{ parameters.dataWriterPassword }}@${{ nodes.db.outputs.address }}/data
+          format: URL
+        since:
+          parameter: since
+  parameters:
+    repositories:
+      ui:
+        label: Repositories
+        order: 11
+    githubToken:
+      ui:
+        label: GitHub token
+        order: 12
+    since:
+      default: ''
+      ui:
+        label: First day to copy
+        order: 13

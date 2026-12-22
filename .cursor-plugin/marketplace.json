@@ -4,7 +4,7 @@
     "name": "Musher"
   },
   "metadata": {
-    "description": "Musher's plugins for coding agents: deploy and operate apps on Musher, and report where a pull request's CI time went. Install all of them or only the one you need."
+    "description": "Musher's plugins for coding agents: deploy and operate apps on Musher, report where a pull request's CI time went, and build a Grafana CI dashboard. Install all of them or only the one you need."
   },
   "plugins": [
     {
@@ -16,6 +16,11 @@
       "name": "ci-timing",
       "source": "plugins/ci-timing",
       "description": "Add a per-pull-request CI timing report to a GitHub Actions repository: a sticky comment and a static page showing where the time went, by job, phase and critical path."
+    },
+    {
+      "name": "ci-dashboard",
+      "source": "plugins/ci-dashboard",
+      "description": "Build a team's own Grafana CI dashboard for its GitHub repositories: pull request wait, machine time, slow jobs and steps, and failures over weeks and months. A small collector copies GitHub Actions history into PostgreSQL."
     }
   ]
 }

@@ -1,0 +1,63 @@
+# The CI collector as a Musher component: one container that never stops and
+# listens on nothing. Part of the ci-dashboard Agent Skill
+# (https://github.com/musher-dev/sdk-agent-skills, MIT).
+#
+# Set `image` to the one your build workflow pushed. Then create the component,
+# publish it, and put its id in collector-node.yaml.
+specVersion: v2
+kind: COMPONENT
+metadata:
+  revision: 1
+  description: >-
+    Copies GitHub Actions runs, jobs and steps and pull requests into a
+    PostgreSQL database every few minutes, for the CI dashboard in Grafana.
+spec:
+  type: WORKER
+  workload:
+    source:
+      image: ghcr.io/OWNER/REPOSITORY/ci-collector:COMMIT
+  contract:
+    inputs:
+      repositories:
+        description: Repositories to copy, as owner/name, separated by commas.
+        schema:
+          type: string
+          minLength: 3
+        required: true
+        target:
+          envVar: CI_REPOSITORIES
+      githubToken:
+        description: GitHub token that can read Actions and pull requests in those repositories.
+        schema:
+          type: string
+          minLength: 1
+        sensitive: true
+        required: true
+        target:
+          envVar: GITHUB_TOKEN
+      databaseURL:
+        description: PostgreSQL address to write to, with a role that may create tables.
+        schema:
+          type: string
+          minLength: 1
+        sensitive: true
+        required: true
+        target:
+          envVar: DATABASE_URL
+      readerRole:
+        description: Database role that may read the tables, the one Grafana signs in as.
+        schema:
+          type: string
+        default: data_reader
+        target:
+          envVar: CI_READER_ROLE
+      since:
+        description: First day to copy, as YYYY-MM-DD; empty means 30 days ago.
+        # A schema's pattern may hold no group, so the collector checks the day.
+        schema:
+          type: string
+          maxLength: 10
+          pattern: ^[0-9-]*$
+        default: ''
+        target:
+          envVar: CI_SINCE

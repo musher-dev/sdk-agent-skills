@@ -1,0 +1,98 @@
+# The whole CI dashboard on one machine, to try it for free: PostgreSQL, the collector and Grafana.
+# Part of the ci-dashboard Agent Skill (https://github.com/musher-dev/sdk-agent-skills, MIT).
+#
+# Put it in one folder with Dockerfile, ci_collector.py and schema.sql, and beside it an .env file that is never
+# committed:
+#
+#   CI_REPOSITORIES=OWNER/NAME
+#   GITHUB_TOKEN=<a token that can read Actions and pull requests there>
+#   POSTGRES_PASSWORD=<openssl rand -hex 24>
+#   CI_WRITER_PASSWORD=<openssl rand -hex 24>
+#   CI_READER_PASSWORD=<openssl rand -hex 24>
+#   GRAFANA_ADMIN_PASSWORD=<openssl rand -hex 24>
+#
+# Then: docker compose up -d --build. Grafana is at http://localhost:3000, user admin.
+name: ci-dashboard
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      CI_WRITER_PASSWORD: ${CI_WRITER_PASSWORD:?set it in .env}
+      CI_READER_PASSWORD: ${CI_READER_PASSWORD:?set it in .env}
+    volumes:
+      - db:/var/lib/postgresql
+    configs:
+      - source: roles
+        target: /docker-entrypoint-initdb.d/roles.sh
+    healthcheck:
+      # Over TCP: while it sets itself up, PostgreSQL answers on its socket alone.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, ci]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  collector:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CI_REPOSITORIES: ${CI_REPOSITORIES:?set it in .env}
+      CI_SINCE: ${CI_SINCE:-}
+      CI_READER_ROLE: ci_reader
+      GITHUB_TOKEN: ${GITHUB_TOKEN:?set it in .env}
+      DATABASE_URL: postgresql://ci_writer:${CI_WRITER_PASSWORD}@db:5432/ci
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:3000:3000
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set it in .env}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      CI_READER_PASSWORD: ${CI_READER_PASSWORD}
+    volumes:
+      - grafana:/var/lib/grafana
+    configs:
+      - source: datasource
+        target: /etc/grafana/provisioning/datasources/ci.yaml
+
+volumes:
+  db:
+  grafana:
+
+configs:
+  # Two users: the collector owns the tables, and Grafana can only read them.
+  roles:
+    content: |
+      set -eu
+      psql -v ON_ERROR_STOP=1 -U postgres -v writer="$$CI_WRITER_PASSWORD" -v reader="$$CI_READER_PASSWORD" <<'SQL'
+      CREATE ROLE ci_writer LOGIN PASSWORD :'writer';
+      CREATE ROLE ci_reader LOGIN PASSWORD :'reader';
+      CREATE DATABASE ci OWNER ci_writer;
+      REVOKE ALL ON DATABASE ci FROM PUBLIC;
+      GRANT CONNECT ON DATABASE ci TO ci_reader;
+      SQL
+  datasource:
+    content: |
+      apiVersion: 1
+      datasources:
+        - name: CI
+          uid: ci
+          type: grafana-postgresql-datasource
+          url: db:5432
+          user: ci_reader
+          jsonData:
+            database: ci
+            sslmode: disable
+            maxOpenConns: 10
+          secureJsonData:
+            password: $$CI_READER_PASSWORD

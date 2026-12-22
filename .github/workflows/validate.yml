@@ -74,6 +74,11 @@ jobs:
       - name: Check the repository against its conventions
         run: conventions check --fail-on warning
 
+      # IMAGE-06 and IMAGE-10: the ci-dashboard skill's Dockerfile, which its
+      # users copy, passes hadolint.
+      - name: Lint every Dockerfile
+        run: conventions hadolint --config .config/docker/hadolint.yaml
+
   skills:
     name: Skills
     runs-on: ubuntu-24.04
@@ -113,6 +118,10 @@ jobs:
 
       - name: List every skill as the skills CLI discovers it
         run: task skills:discover
+
+      # On PostgreSQL 14, the oldest the skill says it works with.
+      - name: Test the ci-dashboard skill's collector
+        run: task test:ci-dashboard
 
   required:
     name: Validate / Required

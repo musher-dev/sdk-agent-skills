@@ -1,0 +1,19 @@
+{
+  "name": "ci-dashboard",
+  "version": "0.4.3",
+  "description": "Build a team's own Grafana CI dashboard for its GitHub repositories: pull request wait, machine time, slow jobs and steps, and failures over weeks and months. A small collector copies GitHub Actions history into PostgreSQL.",
+  "author": {
+    "name": "Musher",
+    "url": "https://musher.dev"
+  },
+  "homepage": "https://github.com/musher-dev/sdk-agent-skills/tree/main/plugins/ci-dashboard",
+  "repository": "https://github.com/musher-dev/sdk-agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "ci",
+    "github-actions",
+    "grafana",
+    "dashboard",
+    "postgresql"
+  ]
+}

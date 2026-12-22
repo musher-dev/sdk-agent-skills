@@ -12,6 +12,7 @@ Each plugin carries one skill, and you can install them all or only the one you 
 | --- | --- | --- |
 | [`musher`](plugins/musher/README.md) | `musher` | Deploy and operate apps, containers and self-hosted AI tools on Musher, through its MCP tools, API or CLI |
 | [`ci-timing`](plugins/ci-timing/README.md) | `ci-timing` | Add a report to every pull request of a GitHub Actions repository: where its CI time went, by job, phase and critical path |
+| [`ci-dashboard`](plugins/ci-dashboard/README.md) | `ci-dashboard` | Build the team's own Grafana CI dashboard: how long pull requests wait, what CI costs, what is slow and what breaks, over months |
 
 ## Install
 
@@ -27,6 +28,7 @@ One skill, by its name in the table above:
 ```bash
 npx skills add musher-dev/sdk-agent-skills --skill musher
 npx skills add musher-dev/sdk-agent-skills --skill ci-timing
+npx skills add musher-dev/sdk-agent-skills --skill ci-dashboard
 ```
 
 Add `-g` to install for your user rather than the current project, and `-a <agent>` (such as `-a codex` or
@@ -38,6 +40,7 @@ once for each plugin you want:
 ```text
 /plugin install musher --marketplace musher-dev/sdk-agent-skills
 /plugin install ci-timing --marketplace musher-dev/sdk-agent-skills
+/plugin install ci-dashboard --marketplace musher-dev/sdk-agent-skills
 ```
 
 On an older Claude Code, add the marketplace first, then install each plugin from it:
@@ -46,6 +49,7 @@ On an older Claude Code, add the marketplace first, then install each plugin fro
 /plugin marketplace add musher-dev/sdk-agent-skills
 /plugin install musher@musher
 /plugin install ci-timing@musher
+/plugin install ci-dashboard@musher
 ```
 
 Cursor lists the same plugins, from `.cursor-plugin/marketplace.json`.
@@ -131,6 +135,21 @@ whose CI runs on GitHub Actions. The agent:
 The job reads only GitHub's API, with the workflow's own token; nothing is sent to Musher. It needs no Musher account.
 See [its README](plugins/ci-timing/README.md).
 
+## The ci-dashboard plugin
+
+With the `ci-dashboard` skill installed, ask your agent to "build a CI dashboard for our repository". You get two Grafana
+pages about your own GitHub Actions: how long a pull request waits, what CI costs in machine time, which jobs and steps
+are slow, what fails, and whether any of it is getting better. The agent:
+
+- reads your workflows, and asks whether you already have Grafana. If not, it suggests running one on Musher, shows the
+  price first, and offers a free version on your laptop;
+- adds a small collector to your repository, in a pull request. It copies your CI history from GitHub into your own
+  PostgreSQL database, with a token that can only read;
+- publishes the two pages, and compares their numbers with GitHub before it says they work.
+
+Your data stays in your database. It needs no Musher account unless you choose to run Grafana there. See
+[its README](plugins/ci-dashboard/README.md).
+
 ## Repository layout
 
 | Path | Holds |
@@ -144,11 +163,12 @@ See [its README](plugins/ci-timing/README.md).
 | `plugins/musher/.mcp.json` | Musher's MCP server, which the `musher` plugin adds |
 | `plugins/musher/evals/**/mocks/` | The `musher` evals' MCP mocks, generated from the contract snapshot |
 | `plugins/ci-timing/skills/ci-timing/scripts/`, `assets/` | The files the `ci-timing` skill copies into a repository: the collector, the comment poster, the step-name check, the verb dictionary and an example job |
+| `plugins/ci-dashboard/skills/ci-dashboard/scripts/`, `assets/` | The `ci-dashboard` skill's collector, its tables, the page publisher, the two Grafana pages, and the files that run them |
 | `.claude-plugin/marketplace.json` | The marketplace that lists every plugin |
 | `.cursor-plugin/marketplace.json` | The same marketplace, for Cursor and cursor.directory |
 | `skills.sh.json` | Where the skills CLI finds each plugin's skills |
 | `.github/release-please/`, `version.txt` | The release configuration and the current version, which every plugin and skill carries |
-| `scripts/` | Repository tooling: the Catalog index generator and the skill checks. Not shipped to agents |
+| `scripts/` | Repository tooling: the Catalog index generator, the skill checks and the `ci-dashboard` collector's tests. Not shipped to agents |
 | `contracts/vendor/platform-api/` | A snapshot of platform-api's MCP contract (`release.json` names the release), which the `musher` checks and eval mocks read. Not shipped to agents |
 
 A `SKILL.md` stays short, with the rules that always apply in its first screen. Detail lives in `references/`, which an

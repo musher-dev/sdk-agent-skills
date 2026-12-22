@@ -33,6 +33,20 @@
         {
           "type": "generic",
           "path": "plugins/ci-timing/skills/ci-timing/SKILL.md"
+        },
+        {
+          "type": "json",
+          "path": "plugins/ci-dashboard/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "plugins/ci-dashboard/.cursor-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "generic",
+          "path": "plugins/ci-dashboard/skills/ci-dashboard/SKILL.md"
         }
       ]
     }
