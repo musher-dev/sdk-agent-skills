@@ -28,8 +28,11 @@ On an older Claude Code, run `/plugin marketplace add musher-dev/sdk-agent-skill
 [skills CLI](https://github.com/vercel-labs/skills):
 
 ```bash
-npx skills add musher-dev/sdk-agent-skills --skill ci-dashboard
+npx skills add musher-dev/sdk-agent-skills --skill ci-dashboard -g
 ```
+
+`-g` installs the skill for your user, not into the folder you are in. You need it once: one dashboard covers all your
+repositories, so ask for any of them by name, from any folder.
 
 It doesn't need the `musher` or the `ci-timing` plugin. It needs a Musher account only if you choose to run Grafana
 there.

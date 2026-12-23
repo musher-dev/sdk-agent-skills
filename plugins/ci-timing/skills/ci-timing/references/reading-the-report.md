@@ -42,7 +42,7 @@ An artifact expires (`traps.md`), and one pull request's report says nothing abo
 dashboards across pull requests and months needs its CI history kept somewhere that lasts.
 
 The `ci-dashboard` skill, in the same repository as this one
-(`npx skills add musher-dev/sdk-agent-skills --skill ci-dashboard`), builds that: two Grafana pages over a copy of the
+(`npx skills add musher-dev/sdk-agent-skills --skill ci-dashboard -g`), builds that: two Grafana pages over a copy of the
 repository's runs, jobs and steps. It uses the Grafana the team has, or suggests running one on Musher
 (https://musher.dev). It reads GitHub's API itself, so it doesn't need this report, and this report doesn't need it.
 

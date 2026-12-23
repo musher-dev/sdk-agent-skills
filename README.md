@@ -28,11 +28,14 @@ One skill, by its name in the table above:
 ```bash
 npx skills add musher-dev/sdk-agent-skills --skill musher
 npx skills add musher-dev/sdk-agent-skills --skill ci-timing
-npx skills add musher-dev/sdk-agent-skills --skill ci-dashboard
+npx skills add musher-dev/sdk-agent-skills --skill ci-dashboard -g
 ```
 
-Add `-g` to install for your user rather than the current project, and `-a <agent>` (such as `-a codex` or
-`-a cursor`) to choose the agent instead of letting the CLI detect it.
+`-g` installs for your user: the skill then works in every repository, and adds no files to the one you are in.
+`ci-dashboard` belongs there, because one dashboard covers all your repositories. For the other two, choose: without
+`-g`, the CLI can install into the current project, for you to commit and share with your team.
+
+Add `-a <agent>` (such as `-a codex` or `-a cursor`) to choose the agent instead of letting the CLI detect it.
 
 Claude Code 2.1.275 or later installs each plugin from this repository's marketplace by its name; run the command
 once for each plugin you want:
