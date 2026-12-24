@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.5](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.4...v0.4.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **skill:** use the commands of musher CLI 0.6.0 ([#47](https://github.com/musher-dev/sdk-agent-skills/issues/47)) ([7b89b7f](https://github.com/musher-dev/sdk-agent-skills/commit/7b89b7f3ef38f2ba2d2d485f6fd0625e89a28477))
+
 ## [0.4.4](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.3...v0.4.4) (2026-12-22)
 
 
