@@ -2,8 +2,8 @@
 # package on GitHub (ghcr.io). Part of the ci-dashboard Agent Skill
 # (https://github.com/musher-dev/sdk-agent-skills, MIT).
 #
-# Copy it to .github/workflows/, and ci_collector.py, schema.sql, Dockerfile and
-# Dockerfile.dockerignore to .github/ci-dashboard/. It runs when one of them changes on the default
+# Copy it to .github/workflows/, and ci_collector.py, test_logs.py, schema.sql,
+# Dockerfile and Dockerfile.dockerignore to .github/ci-dashboard/. It runs when one of them changes on the default
 # branch; set that branch below. It needs no secret: GitHub's own token pushes.
 #
 # Pin each action to a full commit SHA your repository has reviewed; the SHAs

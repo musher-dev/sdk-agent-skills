@@ -1,0 +1,25 @@
+.F*
+
+Pending: (Failures listed here are expected and do not affect your suite's status)
+
+  1) divide later
+     # Temporarily skipped with xit
+     # ./calc_spec.rb:4
+
+Failures:
+
+  1) divide rounds up
+     Failure/Error: it("rounds up") { expect(7 / 2).to eq 4 }
+
+       expected: 4
+            got: 3
+
+       (compared using ==)
+     # ./calc_spec.rb:3:in `block (2 levels) in <top (required)>'
+
+Finished in 0.0046 seconds (files took 0.05366 seconds to load)
+3 examples, 1 failure, 1 pending
+
+Failed examples:
+
+rspec ./calc_spec.rb:3 # divide rounds up

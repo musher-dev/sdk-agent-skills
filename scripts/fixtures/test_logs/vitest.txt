@@ -1,0 +1,50 @@
+ RUN  v5.1.2 /home/runner/work/calc/calc
+
+ ❯ broken.test.ts (0 test)
+ ❯ calc.test.ts (3 tests | 1 failed | 1 skipped) 9ms
+   ❯ divide (2)
+     × rounds up 4ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  broken.test.ts [ broken.test.ts ]
+Error: Cannot find module './missing' imported from /home/runner/work/calc/calc/broken.test.ts
+ ❯ broken.test.ts:1:1
+      1| import { thing } from "./missing";
+       | ^
+      2| thing();
+      3|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  calc.test.ts > divide > rounds up
+AssertionError: expected 3 to be 4 // Object.is equality
+
+- Expected
++ Received
+
+- 4
++ 3
+
+ ❯ calc.test.ts:3:78
+      1| import { describe, expect, it, test } from "vitest";
+      2| test("adds", () => { expect(1 + 1).toBe(2); });
+      3| describe("divide", () => { it("rounds up", () => { expect(Math.floor(7…
+       |                                                                              ^
+      4|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  1 failed | 1 passed | 1 skipped (3)
+   Start at  12:14:47
+   Duration  226ms (transform 34%, worker 29%, import 24%, tests 13%)
+
+
+::error file=/home/runner/work/calc/calc/broken.test.ts,title=broken.test.ts,line=1,column=1::Error: Cannot find module './missing' imported from /home/runner/work/calc/calc/broken.test.ts%0A ❯ broken.test.ts:1:1%0A%0A⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯%0ASerialized Error: { code: 'ERR_MODULE_NOT_FOUND' }%0A
+
+::error file=/home/runner/work/calc/calc/calc.test.ts,title=calc.test.ts > divide > rounds up,line=3,column=78::AssertionError: expected 3 to be 4 // Object.is equality%0A%0A- Expected%0A+ Received%0A%0A- 4%0A+ 3%0A%0A ❯ calc.test.ts:3:78%0A%0A

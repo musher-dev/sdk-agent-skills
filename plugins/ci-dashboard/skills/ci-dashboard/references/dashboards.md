@@ -58,6 +58,7 @@ python3 publish_dashboards.py --grafana https://grafana.example.com \
 | What does CI cost in all? | Machine hours a day, by workflow and by result |
 | What is slow | One workflow: a typical run job by job, the jobs that finish last, the slowest steps, the wait for a machine |
 | What breaks | One workflow: which jobs fail and at which step, and the latest failed runs of all of them |
+| Tests | Which tests fail most, which of them are flaky, and how many tests each job runs, day by day |
 | Every workflow, and every kind of change | Each workflow in each stage, and pull requests by type |
 | Data quality | Does the copy agree with GitHub? |
 
@@ -76,6 +77,11 @@ Every panel explains itself: hover the "i" beside its title.
   or read the trend, before saying that something got better.
 - **"Machine minutes" is time, not money.** GitHub bills by machine type, and rounds in its own way.
 - **Medians don't add up.** "Machine minutes per run, by job" uses means so that its parts do.
+- **A flaky test** is one whose job passed when it was re-run. A test that a tool retries by itself and then passes does
+  not fail the job, so it is not in the list.
+- **"Tests per job, per day" counts what ran**, not what exists. A test that two jobs run counts twice, and a fall can
+  mean that a job stopped running them. Tools that do not say how many ran are in `references/collector.md`, Tests from
+  the logs.
 - **A purple mark** along the bottom of a trend is a day on which a pull request that changed CI merged.
 
 ## Adapting the pages
@@ -87,6 +93,7 @@ Edit copies of the two JSON files, publish them, and look at the result. Once th
 | --- | --- |
 | Titles don't follow [Conventional Commits](https://www.conventionalcommits.org/) | Every change is `(none)`. Remove panel 37, "CI for each pull request, by kind", and leave the "Kind of change" menu on All |
 | No chosen workflow runs on the default branch | "Main" and "Main green" stay empty. Remove panels 2 and 12 |
+| The repository has no tests, or `CI_LOG_DAYS` is `0` | The Tests row stays empty. Remove panel 39 |
 | The team uses other types of change | Add them to the list in the view `ci_run_facts`, in `schema.sql` |
 | The team already has a page at `/d/ci-pipeline` | Change `uid` in both files, and the links from one to the other |
 
@@ -109,6 +116,8 @@ Start from one of these. `schema.sql` explains each column.
 | `ci_run_facts` | A workflow run: `stage`, `change_type`, `outcome`, `wall_seconds`, `queue_seconds`, `machine_seconds` |
 | `ci_job_facts` | One execution of one job: `family`, `shard`, `result`, `is_finisher`, `is_gate`, `passed_on_retry` |
 | `ci_steps` | One step of one job |
+| `ci_test_failure_facts` | One test that a failed job's log names: `holder`, `test`, `message`, `passed_on_retry` |
+| `ci_test_counts` | How many tests one job ran on one day: `day`, `tier`, `tests`, `counted` |
 | `ci_pull_requests` | A pull request |
 | `ci_pushes(...)`, `ci_pull_request_costs(...)` | One push, or one merged pull request, over chosen workflows |
 

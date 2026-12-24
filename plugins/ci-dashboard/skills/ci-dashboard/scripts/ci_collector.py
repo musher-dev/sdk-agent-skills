@@ -3,10 +3,11 @@
 # requires-python = ">=3.11"
 # dependencies = ["psycopg[binary]>=3.2"]
 # ///
-"""Copy GitHub repositories' CI history (workflow runs, jobs, steps and pull requests) into PostgreSQL.
+"""Copy GitHub repositories' CI history (workflow runs, jobs, steps, tests and pull requests) into PostgreSQL.
 
 Part of the ci-dashboard Agent Skill (https://github.com/musher-dev/sdk-agent-skills, MIT). Grafana reads what this
-writes; schema.sql, beside this file, holds the tables and says what each column and view means.
+writes; schema.sql, beside this file, holds the tables and says what each column and view means, and test_logs.py reads
+what a job's log says of its tests.
 
 It only reads from GitHub, with one token, and writes only to the one database. It needs Python 3.11 or later and
 psycopg 3.
@@ -27,15 +28,23 @@ Settings, all from the environment:
     CI_RELEASE_COMMIT_PATTERN  the same for a pull request's or commit's title
     CI_SHARD_PATTERN           how a job's name says it is one shard of many: groups `family`, `shard` and `shards`
     CI_KEEP_STEPS_DAYS         days to keep steps, by far the largest table (120); runs and jobs are kept for good
+    CI_LOG_DAYS                how many days back to read jobs' logs for their tests (30); 0 reads no log
     CI_MAX_CALLS               GitHub calls one pass over a repository may make (400)
     CI_RATE_FLOOR              stop a pass when the token has fewer calls than this left in the hour (1500)
     GITHUB_API_URL             for GitHub Enterprise Server, https://HOST/api/v3
 
-One pass over a repository lists its workflows, the runs of the last day and the pull requests updated since the last
-pass. Then, while the pass may still spend calls, it reads the jobs of each finished run not read since it last
-changed, newest first; once a day it lists the last 35 days again, because a run can be re-run for 30 days; and with
-nothing else to do it goes back one more day, down to CI_SINCE. Every write can be repeated safely, so a pass that is
-cut short is carried on by the next.
+A cycle begins with what is new in every repository: it lists each one's workflows, the runs of the last day and the
+pull requests updated since the last cycle. Then it reads, for all repositories in turns, first the last day, then the
+last 2 days, the last 4, and so on, down to CI_SINCE. So a repository's past never holds up another's present, and all
+of them fill up together. Of each such window it reads
+
+  1. the jobs of each finished run not read since it last changed, newest first,
+  2. the logs of its failed jobs, for the tests they name,
+  3. for each job and finished day, the log of one run in which it passed, for how many tests ran,
+  4. the days not listed yet: once a day the last 35 again, because a run can be re-run for 30 days, and then further
+     back.
+
+Every write can be repeated safely, so a cycle that is cut short is carried on by the next.
 
 What each run's rows say, beyond what GitHub answers:
 
@@ -76,6 +85,8 @@ from datetime import time as day_time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import test_logs
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
 
@@ -96,8 +107,22 @@ OVERLAP = timedelta(hours=1)
 SWEEP_DAYS = 35
 SWEEP_AFTER = day_time(5, 0)
 STUCK_AFTER = timedelta(hours=24)
-MAX_PASS_SECONDS = 240
+# The last so many days, one window after the other, and at last everything back to CI_SINCE.
+WINDOWS = (1, 2, 4, 7, 14, 30, None)
+# After its listings a cycle reads for so long, so that what is new is listed again soon.
+MAX_READ_SECONDS = 240
 JOBS_BATCH = 25
+LOGS_BATCH = 10
+# A test tool's summary is at the end of a log.
+LOG_TAIL_BYTES = 2 * 1024 * 1024
+MAX_LOG_SECONDS = 60
+MAX_LOG_READS = 5
+LOGS_REFUSED_FOR = timedelta(days=1)
+# How many tests ran is read from about this many logs for each day of a repository, test jobs' first.
+COUNTED_LOGS_A_DAY = 100
+# After this many days' logs without a total a job is taken to run no test, and asked again only so many days later.
+SILENT_READS = 3
+SILENT_DAYS = 7
 MAX_FAILURES_IN_A_ROW = 5
 BEHIND_DELAY = 30
 DATABASE_RETRY_DELAY = 30
@@ -174,6 +199,7 @@ class Settings:
     interval: int = 300
     reader_role: str | None = None
     keep_steps: timedelta = timedelta(days=120)
+    log_days: int = 30
     max_calls: int = 400
     rate_floor: int = 1_500
     rules: Rules = Rules()
@@ -237,6 +263,7 @@ class Settings:
             interval=number("CI_INTERVAL_SECONDS", 300, 60),
             reader_role=optional("CI_READER_ROLE"),
             keep_steps=timedelta(days=number("CI_KEEP_STEPS_DAYS", 120, 1)),
+            log_days=number("CI_LOG_DAYS", 30, 0),
             max_calls=number("CI_MAX_CALLS", 400, 10),
             rate_floor=number("CI_RATE_FLOOR", 1_500, 0),
             rules=Rules(
@@ -737,15 +764,7 @@ class GitHub:
         self.resets_at: float | None = None
 
     def get(self, path: str, **query: Any) -> Any:
-        url = f"{self._api_url}/{path}"
-        if query:
-            url += "?" + urllib.parse.urlencode(query)
-        request = urllib.request.Request(url, headers={  # noqa: S310 - the settings allow only https
-            "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {self._token}",
-            "User-Agent": USER_AGENT,
-            "X-GitHub-Api-Version": API_VERSION,
-        })
+        request = self._request(path, query)
         self.calls += 1
         try:
             with self._open(request, timeout=REQUEST_TIMEOUT) as response:
@@ -758,6 +777,55 @@ class GitHub:
             raise GitHubError(f"GET {path}: no answer from GitHub ({type(error).__name__})") from None
         except ValueError:
             raise GitHubError(f"GET {path}: GitHub's answer is not JSON") from None
+
+    def _request(self, path: str, query: Mapping[str, Any] | None = None) -> urllib.request.Request:
+        url = f"{self._api_url}/{path}"
+        if query:
+            url += "?" + urllib.parse.urlencode(query)
+        return urllib.request.Request(url, headers={  # noqa: S310 - the settings allow only https
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {self._token}",
+            "User-Agent": USER_AGENT,
+            "X-GitHub-Api-Version": API_VERSION,
+        })
+
+    def log_tail(self, repository: str, job_id: int) -> bytes:
+        """The last LOG_TAIL_BYTES of a job's log. GitHub answers with an address in a storage outside it that opens
+        without the token, which is never sent there."""
+        path = f"repos/{repository}/actions/jobs/{job_id}/logs"
+        self.calls += 1
+        try:
+            try:
+                with self._open(self._request(path), timeout=REQUEST_TIMEOUT) as response:
+                    self._note(response.headers)
+                    return self._tail(response, path)
+            except urllib.error.HTTPError as error:
+                with error:
+                    address = error.headers.get("Location", "") if 300 <= error.code < 400 else None
+                    if address is None:
+                        raise self._refusal(error, path) from None
+                    self._note(error.headers)
+            if not address.startswith("https://"):
+                raise GitHubError(f"GET {path}: GitHub's answer names no address to read the log from")
+            request = urllib.request.Request(address, headers={"User-Agent": USER_AGENT})  # noqa: S310 - checked above
+            with self._open(request, timeout=REQUEST_TIMEOUT) as response:
+                return self._tail(response, path)
+        except urllib.error.HTTPError as error:
+            # The log's storage: its address holds a signature, so nothing of it is said.
+            with error:
+                kind = Missing if error.code in (404, 410) else GitHubError
+                raise kind(f"GET {path}: the log's storage answered {error.code}") from None
+        except (OSError, http.client.HTTPException) as error:
+            raise GitHubError(f"GET {path}: no answer from GitHub ({type(error).__name__})") from None
+
+    @staticmethod
+    def _tail(response: Any, path: str) -> bytes:
+        tail, deadline = b"", time.monotonic() + MAX_LOG_SECONDS
+        while chunk := response.read(1024 * 1024):
+            tail = (tail + chunk)[-LOG_TAIL_BYTES:]
+            if time.monotonic() > deadline:
+                raise GitHubError(f"GET {path}: the log took over {MAX_LOG_SECONDS} seconds")
+        return tail
 
     def _note(self, headers: Any) -> None:
         remaining, resets_at = headers.get("X-RateLimit-Remaining"), headers.get("X-RateLimit-Reset")
@@ -851,6 +919,7 @@ def _upsert(table: str, key: Sequence[str], columns: Sequence[str], where: str =
             f"ON CONFLICT ({', '.join(key)}) DO UPDATE SET {changed} {where}")
 
 
+EVER = datetime(1970, 1, 1, tzinfo=timezone.utc)
 RUN_COLUMNS = tuple(Run.__dataclass_fields__)
 JOB_COLUMNS = (
     "job_id", "run_id", "run_attempt", "name", "family", "shard", "shards", "status", "conclusion", "outcome",
@@ -870,7 +939,65 @@ UPSERT_PULL = _upsert("ci_pull_requests", ["repository", "number"], PULL_COLUMNS
                       "WHERE EXCLUDED.updated_at >= ci_pull_requests.updated_at")
 UPSERT_WORKFLOW = _upsert("ci_workflows", ["repository", "workflow_id"],
                           ("repository", "workflow_id", "name", "path", "state"))
-RUNS_DUE = "repository = %s AND status = 'completed' AND jobs_as_of IS DISTINCT FROM updated_at"
+RUNS_DUE = ("repository = %s AND created_at >= %s AND status = 'completed' "
+            "AND jobs_as_of IS DISTINCT FROM updated_at")
+# The logs of the jobs that failed, newest first. A gate only repeats what other jobs' logs say.
+FAILED_LOGS_DUE = """
+SELECT j.job_id
+FROM ci_jobs AS j
+JOIN ci_runs AS r ON r.run_id = j.run_id
+WHERE r.repository = %(repository)s AND r.created_at >= %(since)s
+  AND j.outcome = 'failed' AND j.executed AND NOT j.carried AND NOT j.is_gate
+  AND j.log_read_at IS NULL AND j.log_reads < %(tries)s
+ORDER BY r.created_at DESC, j.job_id DESC
+"""
+# The logs that say how many tests a job ran, newest day first: for each job and finished day, those of its shards in the
+# run that ci_test_counts would take, the newest in which it passed whole. A job whose last SILENT_READS logs named no
+# total runs no test: it is asked again only SILENT_DAYS later, in case it has begun to.
+COUNTED_LOGS_DUE = """
+WITH whole AS (
+  SELECT r.run_id, r.workflow_id, j.family, (r.created_at AT TIME ZONE 'UTC')::date AS day, r.created_at, r.stage,
+    count(*) AS jobs
+  FROM ci_runs AS r
+  JOIN ci_jobs AS j ON j.run_id = r.run_id
+  WHERE r.repository = %(repository)s AND r.created_at >= %(since)s AND r.created_at < %(until)s
+    AND j.executed AND NOT j.carried AND NOT j.is_gate
+  GROUP BY r.run_id, r.workflow_id, j.family
+  HAVING bool_and(j.outcome IS NOT DISTINCT FROM 'passed')
+), chosen AS (
+  SELECT DISTINCT ON (workflow_id, family, day) workflow_id, family, day, run_id, jobs
+  FROM whole
+  ORDER BY workflow_id, family, day, ci_counting_order(stage), created_at DESC, run_id DESC
+), asked AS (
+  SELECT r.workflow_id, j.family, (r.created_at AT TIME ZONE 'UTC')::date AS day, max(j.tests_ran) AS ran,
+    row_number() OVER (PARTITION BY r.workflow_id, j.family
+                       ORDER BY (r.created_at AT TIME ZONE 'UTC')::date DESC) AS place
+  FROM ci_runs AS r
+  JOIN ci_jobs AS j ON j.run_id = r.run_id
+  WHERE r.repository = %(repository)s AND j.outcome = 'passed' AND j.log_read_at IS NOT NULL
+  GROUP BY r.workflow_id, j.family, (r.created_at AT TIME ZONE 'UTC')::date
+), silent AS (
+  SELECT workflow_id, family, max(day) AS last_asked
+  FROM asked
+  WHERE place <= %(silent_reads)s
+  GROUP BY workflow_id, family
+  HAVING count(*) = %(silent_reads)s AND max(ran) IS NULL
+), ranked AS (
+  SELECT c.*, sum(c.jobs) OVER (
+      PARTITION BY c.day ORDER BY c.family ~* 'test|spec|e2e|check|unit' DESC, c.family, c.workflow_id
+      ROWS UNBOUNDED PRECEDING
+    ) - c.jobs AS before
+  FROM chosen AS c
+  LEFT JOIN silent AS s ON s.workflow_id = c.workflow_id AND s.family = c.family
+  WHERE s.last_asked IS NULL OR c.day >= s.last_asked + %(silent_days)s
+)
+SELECT j.job_id
+FROM ranked AS c
+JOIN ci_jobs AS j ON j.run_id = c.run_id AND j.family = c.family
+WHERE c.before < %(a_day)s
+  AND j.executed AND NOT j.carried AND NOT j.is_gate AND j.log_read_at IS NULL AND j.log_reads < %(tries)s
+ORDER BY c.day DESC, c.run_id DESC, j.job_id DESC
+"""
 
 
 def _row(item: Any, columns: Iterable[str]) -> dict[str, Any]:
@@ -981,13 +1108,13 @@ class Store:
                                        parameters).fetchall()
         return [Run(*row) for row in rows]
 
-    def runs_due(self, repository: str, limit: int) -> list[Run]:
+    def runs_due(self, repository: str, since: datetime, limit: int) -> list[Run]:
         """Finished runs whose jobs were not read since GitHub last changed them, newest first."""
-        return self._runs(f"{RUNS_DUE} ORDER BY created_at DESC, run_id DESC LIMIT %s", repository, limit)
+        return self._runs(f"{RUNS_DUE} ORDER BY created_at DESC, run_id DESC LIMIT %s", repository, since, limit)
 
     def count_runs_due(self, repository: str) -> int:
         return self.connection.execute(f"SELECT count(*) FROM ci_runs WHERE {RUNS_DUE}",  # noqa: S608
-                                       (repository,)).fetchone()[0]
+                                       (repository, EVER)).fetchone()[0]
 
     def unfinished_runs(self, repository: str, now: datetime) -> list[Run]:
         return self._runs("repository = %s AND status <> 'completed' AND created_at < %s ORDER BY created_at",
@@ -1016,6 +1143,35 @@ class Store:
             "UPDATE ci_runs SET jobs_failure = %s, jobs_as_of = CASE WHEN %s THEN updated_at ELSE jobs_as_of END "
             "WHERE run_id = %s", (why[:500], gone, run.run_id))
 
+    # Jobs' logs.
+
+    def failed_logs_due(self, repository: str, since: datetime) -> list[int]:
+        rows = self.connection.execute(FAILED_LOGS_DUE, {
+            "repository": repository, "since": since, "tries": MAX_LOG_READS}).fetchall()
+        return [row[0] for row in rows]
+
+    def counted_logs_due(self, repository: str, since: datetime, today: datetime) -> list[int]:
+        rows = self.connection.execute(COUNTED_LOGS_DUE, {
+            "repository": repository, "since": since, "until": today, "tries": MAX_LOG_READS,
+            "silent_reads": SILENT_READS, "silent_days": SILENT_DAYS, "a_day": COUNTED_LOGS_A_DAY}).fetchall()
+        return [row[0] for row in rows]
+
+    def write_log(self, job_id: int, said: test_logs.LogTests, now: datetime) -> None:
+        with self.connection.transaction(), self.connection.cursor() as cursor:
+            cursor.execute("DELETE FROM ci_test_failures WHERE job_id = %s", (job_id,))
+            if said.failures:
+                cursor.executemany(
+                    "INSERT INTO ci_test_failures (job_id, test_id, kind, message) VALUES (%s, %s, %s, %s)",
+                    [(job_id, failure.test_id, failure.kind, failure.message) for failure in said.failures])
+            cursor.execute("UPDATE ci_jobs SET log_read_at = %s, log_reads = log_reads + 1, log_failure = NULL, "
+                           "tests_ran = %s, tests_skipped = %s WHERE job_id = %s", (now, said.ran, said.skipped, job_id))
+
+    def write_log_failure(self, job_id: int, why: str, *, gone: bool) -> None:
+        """Why a job's log could not be read; a log that is `gone` is not tried again."""
+        self.connection.execute(
+            "UPDATE ci_jobs SET log_failure = %s, log_reads = CASE WHEN %s THEN %s ELSE log_reads + 1 END "
+            "WHERE job_id = %s", (why[:500], gone, MAX_LOG_READS, job_id))
+
     def prune_steps(self, repository: str, before: datetime) -> int:
         with self.connection.cursor() as cursor:
             cursor.execute("DELETE FROM ci_steps AS s USING ci_jobs AS j, ci_runs AS r WHERE s.job_id = j.job_id "
@@ -1023,7 +1179,7 @@ class Store:
             return cursor.rowcount
 
 
-# --- one pass over a repository -----------------------------------------------------------------
+# --- one pass over the repositories -------------------------------------------------------------
 
 
 @dataclass
@@ -1032,6 +1188,8 @@ class Report:
     read: int = 0
     unreadable: int = 0
     pull_requests: int = 0
+    logs: int = 0
+    tests_failed: int = 0
     days: list[str] = field(default_factory=list)
     swept: bool = False
     left: int = 0
@@ -1042,6 +1200,8 @@ class Report:
                 f"{self.pull_requests} pull requests"]
         if self.unreadable:
             said.append(f"{self.unreadable} could not be read")
+        if self.logs:
+            said.append(f"{self.logs} logs read, {self.tests_failed} failed tests named")
         if self.days:
             said.append(f"went back to {self.days[-1]}")
         if self.swept:
@@ -1051,6 +1211,30 @@ class Report:
         return ", ".join(said)
 
 
+@dataclass
+class Pass:
+    """One repository's part of a cycle: what it found, and how far its daily re-check and its past have come."""
+
+    repository: str
+    now: datetime
+    default_branch: str
+    first_day: date
+    oldest_sweep: date
+    sweep: date | None
+    back: date
+    logs: bool
+    calls: int
+    report: Report = field(default_factory=Report)
+    # What GitHub did not answer for: left for the next cycle.
+    failed_runs: set[int] = field(default_factory=set)
+    failed_logs: set[int] = field(default_factory=set)
+    failure: CollectorError | None = None
+
+    def since(self, days: int | None) -> datetime:
+        """Where a window of the last so many days begins."""
+        return self.now - timedelta(days=days) if days else EVER
+
+
 class Collector:
     def __init__(self, settings: Settings, github: GitHub, store: Store, stop: threading.Event,
                  clock: Callable[[], datetime] = utc_now, monotonic: Callable[[], float] = time.monotonic):
@@ -1058,9 +1242,9 @@ class Collector:
         self.github = github
         self.store = store
         self.stop = stop
-        self.default_branch = ""
         self._clock = clock
         self._monotonic = monotonic
+        self._deadline = 0.0
 
     def low_on_calls(self) -> bool:
         """Whether the token's hourly allowance is down to what the settings leave for others."""
@@ -1069,102 +1253,159 @@ class Collector:
             return False
         return remaining < self.settings.rate_floor
 
-    def collect(self, repository: str) -> Report:
-        """One pass (the module's docstring says what it does)."""
-        now = self._clock()
-        first_day = self.settings.first_day(now)
-        first_call, deadline = self.github.calls, self._monotonic() + MAX_PASS_SECONDS
-        report = Report()
-
-        def spent() -> bool:
-            return (self.stop.is_set() or self.github.calls - first_call >= self.settings.max_calls
-                    or self._monotonic() >= deadline or self.low_on_calls())
-
-        self.default_branch = self.github.default_branch(repository)
-        self.store.write_workflows(repository, self.github.workflows(repository))
-        start = datetime.combine(first_day, day_time(0), timezone.utc)
-        listed_at = self.store.get_time(repository, "runs_listed_at")
-        floor = min(now - LOOKBACK, listed_at - OVERLAP) if listed_at else now - LOOKBACK
-        report.runs += self.store.write_runs(self._runs_since(repository, max(floor, start)), now)
-        self.store.set(repository, "runs_listed_at", format_time(now))
-
-        listed_at = self.store.get_time(repository, "pulls_listed_at")
-        pulls = self._pulls_since(repository, max(listed_at - OVERLAP, start) if listed_at else start)
-        report.pull_requests = self.store.write_pull_requests(pulls)
-        self.store.set(repository, "pulls_listed_at", format_time(now))
-
-        sweep = self.store.get_day(repository, "sweep_next")
-        if sweep is None and self._sweep_due(repository, now):
-            sweep = now.date() - timedelta(days=1)
-        oldest_sweep = max(first_day, now.date() - timedelta(days=SWEEP_DAYS))
-        back = self.store.get_day(repository, "back_next") or (now - LOOKBACK).date()
-        failed: set[int] = set()
-        while not spent():
-            due = [run for run in self.store.runs_due(repository, JOBS_BATCH + len(failed))
-                   if run.run_id not in failed][:JOBS_BATCH]
-            if due:
-                self._read_runs(due, now, report, failed, spent)
-            elif sweep is not None and sweep >= oldest_sweep:
-                total, written = self._list_day(repository, sweep, now)
-                report.runs += written
-                self.store.write_count(repository, sweep, total, now)
-                if sweep == back:
-                    report.days.append(back.isoformat())
-                    back -= timedelta(days=1)
-                    self.store.set(repository, "back_next", back.isoformat())
-                sweep -= timedelta(days=1)
-                self.store.set(repository, "sweep_next", sweep.isoformat())
-            elif sweep is not None:
-                for run in self.store.unfinished_runs(repository, now):
-                    self._read_run(run, now, report)
-                self.store.prune_steps(repository, now - self.settings.keep_steps)
-                self.store.set(repository, "swept_at", format_time(now))
-                self.store.set(repository, "sweep_next", None)
-                sweep, report.swept = None, True
-            elif back >= first_day:
-                report.runs += self._list_day(repository, back, now)[1]
-                report.days.append(back.isoformat())
-                back -= timedelta(days=1)
-                self.store.set(repository, "back_next", back.isoformat())
-            else:
+    def collect(self, repositories: Sequence[str]) -> list[Pass]:
+        """One pass over each repository (the module's docstring says what it does). One that fails holds only itself,
+        and carries why."""
+        passes: list[Pass] = []
+        for repository in repositories:
+            if self.stop.is_set() or (passes and isinstance(passes[-1].failure, RateLimited)):
                 break
-        report.left = max(0, self.store.count_runs_due(repository) - len(failed))
-        report.behind = report.left > 0 or sweep is not None or back >= first_day
+            passes.append(self._begin(repository))
+        self._deadline = self._monotonic() + MAX_READ_SECONDS
+        for days in WINDOWS:
+            # A batch of each in turn, so that a busy repository does not hold up the others.
+            waiting = [each for each in passes if each.failure is None]
+            while waiting:
+                waiting = [each for each in waiting if self._read_batch(each, days)]
+        for each in passes:
+            if each.failure is None:
+                self._finish(each)
+        return passes
+
+    def _spent(self, current: Pass, since: int | None = None) -> bool:
+        """Whether a repository's part of the cycle is over. `since` is the count of calls when its batch began."""
+        calls = current.calls + (self.github.calls - since if since is not None else 0)
+        return (self.stop.is_set() or calls >= self.settings.max_calls
+                or self._monotonic() >= self._deadline or self.low_on_calls())
+
+    def _begin(self, repository: str) -> Pass:
+        """What GitHub lists of a repository as new since the last pass."""
+        now, before = self._clock(), self.github.calls
+        first_day = self.settings.first_day(now)
+        refused_at = self.store.get_time(repository, "logs_refused_at")
+        current = Pass(
+            repository, now, default_branch="", first_day=first_day,
+            oldest_sweep=max(first_day, now.date() - timedelta(days=SWEEP_DAYS)),
+            sweep=self.store.get_day(repository, "sweep_next"),
+            back=self.store.get_day(repository, "back_next") or (now - LOOKBACK).date(),
+            logs=self.settings.log_days > 0 and (refused_at is None or now - refused_at >= LOGS_REFUSED_FOR), calls=0)
+        try:
+            current.default_branch = self.github.default_branch(repository)
+            self.store.write_workflows(repository, self.github.workflows(repository))
+            start = datetime.combine(first_day, day_time(0), timezone.utc)
+            listed_at = self.store.get_time(repository, "runs_listed_at")
+            floor = min(now - LOOKBACK, listed_at - OVERLAP) if listed_at else now - LOOKBACK
+            current.report.runs += self.store.write_runs(self._runs_since(current, max(floor, start)), now)
+            self.store.set(repository, "runs_listed_at", format_time(now))
+
+            listed_at = self.store.get_time(repository, "pulls_listed_at")
+            pulls = self._pulls_since(repository, max(listed_at - OVERLAP, start) if listed_at else start)
+            current.report.pull_requests = self.store.write_pull_requests(pulls)
+            self.store.set(repository, "pulls_listed_at", format_time(now))
+        except CollectorError as error:
+            current.failure = error
+        if current.sweep is None and self._sweep_due(repository, now):
+            current.sweep = now.date() - timedelta(days=1)
+        current.calls = self.github.calls - before
+        return current
+
+    def _read_batch(self, current: Pass, days: int | None) -> bool:
+        """One batch of what the window still lacks of a repository; whether to come back for more."""
+        if self._spent(current):
+            return False
+        before = self.github.calls
+        try:
+            return self._read_due(current, days)
+        except CollectorError as error:
+            current.failure = error
+            if isinstance(error, RateLimited):
+                self._deadline = self._monotonic()  # for every repository: they share the token
+            return False
+        finally:
+            current.calls += self.github.calls - before
+
+    def _read_due(self, current: Pass, days: int | None) -> bool:
+        repository, now, report, since = current.repository, current.now, current.report, current.since(days)
+        due = [run for run in self.store.runs_due(repository, since, JOBS_BATCH + len(current.failed_runs))
+               if run.run_id not in current.failed_runs][:JOBS_BATCH]
+        if due:
+            self._read_runs(due, current)
+            return True
+        logs = self._logs_due(current, since) if current.logs else []
+        if logs:
+            self._read_logs(logs, current)
+            return True
+        first_day = max(current.first_day, since.date())
+        sweep, back = current.sweep, current.back
+        if sweep is not None and sweep >= max(current.oldest_sweep, first_day):
+            total, written = self._list_day(current, sweep)
+            report.runs += written
+            self.store.write_count(repository, sweep, total, now)
+            if sweep == back:
+                self._went_back(current)
+            current.sweep = sweep - timedelta(days=1)
+            self.store.set(repository, "sweep_next", current.sweep.isoformat())
+            return True
+        if sweep is not None:
+            if sweep >= current.oldest_sweep:
+                return False  # the next window goes on with it
+            for run in self.store.unfinished_runs(repository, now):
+                self._read_run(run, now, report)
+            self.store.prune_steps(repository, now - self.settings.keep_steps)
+            self.store.set(repository, "swept_at", format_time(now))
+            self.store.set(repository, "sweep_next", None)
+            current.sweep, report.swept = None, True
+            return True
+        if back >= first_day:
+            report.runs += self._list_day(current, back)[1]
+            self._went_back(current)
+            return True
+        return False
+
+    def _went_back(self, current: Pass) -> None:
+        current.report.days.append(current.back.isoformat())
+        current.back -= timedelta(days=1)
+        self.store.set(current.repository, "back_next", current.back.isoformat())
+
+    def _finish(self, current: Pass) -> None:
+        repository, report = current.repository, current.report
+        report.left = max(0, self.store.count_runs_due(repository) - len(current.failed_runs))
+        report.behind = (report.left > 0 or current.sweep is not None or current.back >= current.first_day
+                         or (current.logs and bool(self._logs_due(current, EVER))))
         self.store.set(repository, "last_success_at", format_time(self._clock()))
-        return report
 
     # Listing.
 
-    def _parse(self, repository: str, items: Iterable[Any]) -> list[Run]:
-        return [run_from_api(repository, item, self.default_branch, self.settings.rules) for item in items]
+    def _parse(self, current: Pass, items: Iterable[Any]) -> list[Run]:
+        return [run_from_api(current.repository, item, current.default_branch, self.settings.rules) for item in items]
 
-    def _runs_since(self, repository: str, floor: datetime) -> list[Run]:
+    def _runs_since(self, current: Pass, floor: datetime) -> list[Run]:
         found: list[Run] = []
         for page in range(1, MAX_LISTING_PAGES + 1):
-            items, total = self.github.runs(repository, page)
-            listed = self._parse(repository, items)
+            items, total = self.github.runs(current.repository, page)
+            listed = self._parse(current, items)
             found.extend(run for run in listed if run.created_at >= floor)
             if not listed or listed[-1].created_at < floor or page * PER_PAGE >= total:
                 break
         return found
 
-    def _runs_created(self, repository: str, created: str) -> tuple[list[Run], int]:
-        items, total = self.github.runs(repository, 1, created)
-        found = self._parse(repository, items)
+    def _runs_created(self, current: Pass, created: str) -> tuple[list[Run], int]:
+        items, total = self.github.runs(current.repository, 1, created)
+        found = self._parse(current, items)
         for page in range(2, -(-min(total, FILTERED_LISTING_CAP) // PER_PAGE) + 1):
-            found.extend(self._parse(repository, self.github.runs(repository, page, created)[0]))
+            found.extend(self._parse(current, self.github.runs(current.repository, page, created)[0]))
         return found, total
 
-    def _list_day(self, repository: str, day: date, now: datetime) -> tuple[int, int]:
+    def _list_day(self, current: Pass, day: date) -> tuple[int, int]:
         """List one UTC day whole; GitHub's count of its runs, and how many were written."""
-        runs, total = self._runs_created(repository, day.isoformat())
+        runs, total = self._runs_created(current, day.isoformat())
         if total > FILTERED_LISTING_CAP:
             runs, total = [], 0
             for hour in range(24):
-                listed, counted = self._runs_created(repository, f"{day}T{hour:02d}:00:00Z..{day}T{hour:02d}:59:59Z")
+                listed, counted = self._runs_created(current, f"{day}T{hour:02d}:00:00Z..{day}T{hour:02d}:59:59Z")
                 runs.extend(listed)
                 total += counted
-        return total, self.store.write_runs(runs, now)
+        return total, self.store.write_runs(runs, current.now)
 
     def _pulls_since(self, repository: str, floor: datetime) -> list[dict[str, Any]]:
         found: list[dict[str, Any]] = []
@@ -1203,19 +1444,65 @@ class Collector:
         report.read += 1
         return True
 
-    def _read_runs(self, due: Iterable[Run], now: datetime, report: Report, failed: set[int],
-                   spent: Callable[[], bool]) -> None:
-        in_a_row = 0
+    def _read_runs(self, due: Iterable[Run], current: Pass) -> None:
+        in_a_row, began = 0, self.github.calls
         for run in due:
-            if spent():
+            if self._spent(current, began):
                 return
-            if self._read_run(run, now, report):
+            if self._read_run(run, current.now, current.report):
                 in_a_row = 0
                 continue
-            failed.add(run.run_id)
+            current.failed_runs.add(run.run_id)
             in_a_row += 1
             if in_a_row >= MAX_FAILURES_IN_A_ROW:
                 raise GitHubError(f"the jobs of {in_a_row} runs in a row could not be read; the last is {run.html_url}")
+
+    # Jobs' logs.
+
+    def _logs_due(self, current: Pass, since: datetime) -> list[int]:
+        today = datetime.combine(current.now.date(), day_time(0), timezone.utc)
+        since = max(since, today - timedelta(days=self.settings.log_days))
+        # A day is counted by its best run, so only once the window holds the whole of it.
+        whole_days = datetime.combine((since + timedelta(days=1, microseconds=-1)).date(), day_time(0), timezone.utc)
+        for due in (self.store.failed_logs_due(current.repository, since),
+                    self.store.counted_logs_due(current.repository, whole_days, today)):
+            left = [job_id for job_id in due if job_id not in current.failed_logs]
+            if left:
+                return left[:LOGS_BATCH]
+        return []
+
+    def _read_logs(self, due: Iterable[int], current: Pass) -> None:
+        """Read what each job's log says of its tests. Logs are an extra: none that cannot be read fails the pass."""
+        in_a_row, began = 0, self.github.calls
+        for job_id in due:
+            if self._spent(current, began):
+                return
+            try:
+                text = self.github.log_tail(current.repository, job_id).decode("utf-8", errors="replace")
+            except RateLimited:
+                raise
+            except Refused as error:
+                log(f"{current.repository}: the token may not read jobs' logs, so no test is named or counted: {error}")
+                self.store.set(current.repository, "logs_refused", log.clean(error)[:500])
+                self.store.set(current.repository, "logs_refused_at", format_time(current.now))
+                current.logs = False
+                return
+            except GitHubError as error:
+                self.store.write_log_failure(job_id, str(error), gone=isinstance(error, Missing))
+                current.failed_logs.add(job_id)
+                in_a_row = 0 if isinstance(error, Missing) else in_a_row + 1
+                if in_a_row >= MAX_FAILURES_IN_A_ROW:
+                    current.logs = False  # until the next pass
+                    return
+                continue
+            in_a_row = 0
+            said = test_logs.read(text)
+            self.store.write_log(job_id, said, current.now)
+            current.report.logs += 1
+            current.report.tests_failed += len(said.failures)
+            if self.store.get(current.repository, "logs_refused"):
+                self.store.set(current.repository, "logs_refused", None)
+                self.store.set(current.repository, "logs_refused_at", None)
 
 
 # --- running it ---------------------------------------------------------------------------------
@@ -1223,27 +1510,24 @@ class Collector:
 
 def cycle(collector: Collector) -> tuple[bool, float]:
     """A pass over every repository; whether work is left, and the seconds to wait before the next."""
-    settings, behind, wait = collector.settings, False, 0.0
-    for repository in settings.repositories:
-        if collector.stop.is_set():
-            break
-        try:
-            report = collector.collect(repository)
-        except CollectorError as error:
-            log(f"{repository}: {error}")
-            collector.store.set(repository, "last_failure", log.clean(error)[:500])
-            if isinstance(error, RateLimited):
-                return True, error.wait
-            wait = settings.interval
+    settings, behind, limited = collector.settings, False, 0.0
+    for each in collector.collect(settings.repositories):
+        if each.failure is None:
+            log(f"{each.repository}: {each.report}")
+            behind = behind or each.report.behind
             continue
-        log(f"{repository}: {report}")
-        behind = behind or report.behind
+        log(f"{each.repository}: {each.failure}")
+        collector.store.set(each.repository, "last_failure", log.clean(each.failure)[:500])
+        if isinstance(each.failure, RateLimited):
+            limited = max(limited, each.failure.wait)
+    if limited:
+        return True, limited
     if collector.low_on_calls() and collector.github.resets_at:
         # What is left of the hour's calls is for the token's other users: wait for the next hour.
         until_reset = min(max(collector.github.resets_at - time.time() + 5, settings.interval), 3_600.0)
         log(f"the token has {collector.github.remaining} calls left this hour; waiting {until_reset / 60:.0f} minutes")
         return behind, until_reset
-    return behind, wait or (BEHIND_DELAY if behind else settings.interval)
+    return behind, BEHIND_DELAY if behind else settings.interval
 
 
 def connect(settings: Settings) -> psycopg.Connection:

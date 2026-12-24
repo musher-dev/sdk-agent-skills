@@ -1,0 +1,17 @@
+> Task :compileJava NO-SOURCE
+> Task :processResources NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :test
+
+CalcTest > adds() PASSED
+
+CalcTest > later() SKIPPED
+
+CalcTest > divide > rounds down PASSED
+
+BUILD SUCCESSFUL in 10s
+2 actionable tasks: 2 executed

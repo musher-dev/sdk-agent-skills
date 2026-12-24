@@ -1,0 +1,64 @@
+[INFO] Scanning for projects...
+[INFO]
+[INFO] -------------------------------< x:calc >-------------------------------
+[INFO] Building calc 1
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 25045 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ calc ---
+[INFO] skip non existing resourceDirectory /home/runner/work/calc/calc/src/main/resources
+[INFO]
+[INFO] --- compiler:3.16.0:compile (default-compile) @ calc ---
+[INFO] No sources to compile
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ calc ---
+[INFO] skip non existing resourceDirectory /home/runner/work/calc/calc/src/test/resources
+[INFO]
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ calc ---
+[WARNING] I/O error reading dependency state: /home/runner/work/calc/calc/target/classes: /home/runner/work/calc/calc/target/classes
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 1 source file with javac [debug target 17] to target/test-classes
+[WARNING] system modules path not set in conjunction with -source 17
+[INFO]
+[INFO] --- surefire:3.5.2:test (default-test) @ calc ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running CalcTest
+[ERROR] Tests run: 4, Failures: 1, Errors: 1, Skipped: 1, Time elapsed: 0.024 s <<< FAILURE! -- in CalcTest
+[ERROR] CalcTest.raises -- Time elapsed: 0.010 s <<< ERROR!
+java.lang.IllegalStateException: no such number
+
+[ERROR] CalcTest.roundsUp -- Time elapsed: 0.002 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <4> but was: <3>
+
+[INFO]
+[INFO] Results:
+[INFO]
+[ERROR] Failures:
+[ERROR]   CalcTest.roundsUp:2 expected: <4> but was: <3>
+[ERROR] Errors:
+[ERROR]   CalcTest.raises:2 IllegalState no such number
+[INFO]
+[ERROR] Tests run: 4, Failures: 1, Errors: 1, Skipped: 1
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[ERROR] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  11.656 s
+[INFO] Finished at: 2026-12-24T12:20:53Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.2:test (default-test) on project calc: There are test failures.
+[ERROR]
+[ERROR] See /home/runner/work/calc/calc/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

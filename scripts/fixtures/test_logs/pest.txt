@@ -1,0 +1,20 @@
+   FAIL  Tests\CalcTest
+  ✓ it adds
+  ⨯ divide → it rounds up
+  - it later
+  ────────────────────────────────────────────────────────────────────────────
+   FAILED  Tests\CalcTest > `divide` → it rounds up
+  Failed asserting that 3 is identical to 4.
+
+  at tests/CalcTest.php:3
+      1▕ <?php
+      2▕ it('adds', function () { expect(1 + 1)->toBe(2); });
+  ➜   3▕ describe('divide', function () { it('rounds up', function () { expect(intdiv(7, 2))->toBe(4); }); });
+      4▕ it('later', function () {})->skip();
+      5▕
+
+  1   tests/CalcTest.php:3
+
+
+  Tests:    1 failed, 1 skipped, 1 passed (2 assertions)
+  Duration: 0.03s

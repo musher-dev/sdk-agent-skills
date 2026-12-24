@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+────────────
+ Nextest run ID 0c080fe1-14df-452c-92b3-93f8c98b3664 with nextest profile: default
+    Starting 2 tests across 1 binary (1 test skipped)
+        FAIL [   0.002s] (1/2) calc tests::divide::rounds_up
+  stdout ───
+
+    running 1 test
+    test tests::divide::rounds_up ... FAILED
+
+    failures:
+
+    failures:
+        tests::divide::rounds_up
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'tests::divide::rounds_up' (4097066) panicked at src/lib.rs:4:43:
+    assertion `left == right` failed: rounds up
+      left: 3
+     right: 4
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.003s] (2/2) calc tests::adds
+────────────
+     Summary [   0.003s] 2 tests run: 1 passed, 1 failed, 1 skipped
+        FAIL [   0.002s] (1/2) calc tests::divide::rounds_up
+error: test run failed

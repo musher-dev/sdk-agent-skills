@@ -1,0 +1,20 @@
+  [32m✔[39m adds
+  divide
+    1) rounds up
+    - later
+
+
+  1 passing (2ms)
+  1 pending
+  1 failing
+
+  1) divide
+       rounds up:
+
+      AssertionError [ERR_ASSERTION]: 3 == 4
+      + expected - actual
+
+      -3
+      +4
+
+      at Context.<anonymous> (calc.spec.js:3:57)

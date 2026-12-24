@@ -1,0 +1,26 @@
+   Compiling calc v0.1.0 (/home/runner/work/calc/calc)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running unittests src/lib.rs (target/debug/deps/calc-95594021535b3549)
+
+running 3 tests
+test tests::later ... ignored
+test tests::adds ... ok
+test tests::divide::rounds_up ... FAILED
+
+failures:
+
+---- tests::divide::rounds_up stdout ----
+
+thread 'tests::divide::rounds_up' (4073509) panicked at src/lib.rs:4:43:
+assertion `left == right` failed: rounds up
+  left: 3
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::divide::rounds_up
+
+test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

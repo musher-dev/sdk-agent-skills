@@ -1,0 +1,83 @@
+Randomized with seed 11791
+
+Starting test-queue master (/tmp/test_queue_129_1160.sock)
+
+==> Starting test-queue worker [2] (137 on ca9f2bb57d92) - iterating over /tmp/test_queue_129_1160.sock
+
+    Part 3: .*F  <0.005>
+
+
+Pending: (Failures listed here are expected and do not affect your suite's status)
+
+  1) Part 3 waits
+     # later
+     # ./spec/part3_spec.rb:5
+
+Failures:
+
+  1) Part 3 rounds up
+     Failure/Error: expect(7 / 2).to eq(ENV["BAD"] && 3 == 3 ? 4 : 3)
+
+       expected: 4
+            got: 3
+
+       (compared using ==)
+     # ./spec/part3_spec.rb:9:in `block (2 levels) in <top (required)>'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:43:in `block (3 levels) in run_specs'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/iterator.rb:64:in `block (2 levels) in each'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:393:in `around_filter'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/iterator.rb:64:in `call'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/iterator.rb:64:in `block in each'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/iterator.rb:29:in `each'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:32:in `map'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:32:in `block (2 levels) in run_specs'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:31:in `block in run_specs'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:30:in `run_specs'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec.rb:27:in `run_worker'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:290:in `block (2 levels) in spawn_workers'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:285:in `fork'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:285:in `block in spawn_workers'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:282:in `spawn_workers'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:227:in `execute_internal'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:119:in `execute'
+
+Finished in 0.14258 seconds (files took 0.03387 seconds to load)
+3 examples, 1 failure, 1 pending
+
+Failed examples:
+
+rspec './spec/part3_spec.rb[1:3]' # Part 3 rounds up
+
+
+==> Summary (2 workers in 0.1742s)
+
+    [ 1]                            9 examples, 0 failures, 3 pending         3 suites in 0.1302s      (pid 134 exit 0 )
+    [ 2]                             3 examples, 1 failure, 1 pending         1 suites in 0.1677s      (pid 137 exit 1 )
+
+==> Failures
+
+  1) Part 3 rounds up
+     Failure/Error: expect(7 / 2).to eq(ENV["BAD"] && 3 == 3 ? 4 : 3)
+
+       expected: 4
+            got: 3
+
+       (compared using ==)
+     # ./spec/part3_spec.rb:9:in `block (2 levels) in <top (required)>'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:43:in `block (3 levels) in run_specs'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/iterator.rb:64:in `block (2 levels) in each'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:393:in `around_filter'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/iterator.rb:64:in `call'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/iterator.rb:64:in `block in each'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/iterator.rb:29:in `each'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:32:in `map'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:32:in `block (2 levels) in run_specs'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:31:in `block in run_specs'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec_ext.rb:30:in `run_specs'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner/rspec.rb:27:in `run_worker'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:290:in `block (2 levels) in spawn_workers'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:285:in `fork'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:285:in `block in spawn_workers'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:282:in `spawn_workers'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:227:in `execute_internal'
+     # /usr/local/bundle/gems/test-queue-0.12.0/lib/test_queue/runner.rb:119:in `execute'

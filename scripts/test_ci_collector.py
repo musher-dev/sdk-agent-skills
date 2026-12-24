@@ -233,10 +233,14 @@ class SettingsAndLog(unittest.TestCase):
 
 class Answer(io.BytesIO):
     def __init__(self, body: object, headers: dict | None = None):
-        super().__init__(json.dumps(body).encode())
+        super().__init__(body if isinstance(body, bytes) else json.dumps(body).encode())
         self.headers = email.message.Message()
         for name, value in (headers or {}).items():
             self.headers[name] = value
+
+
+VITEST = " Test Files  1 passed (1)\n      Tests  {} passed | 1 skipped (9)\n   Duration  4.21s\n"
+STORAGE = "https://logs.example.com/"
 
 
 def refusal(code: int, message: str, headers: dict | None = None):
@@ -283,26 +287,70 @@ class GitHubClient(unittest.TestCase):
             handler.redirect_request(request, None, 301, "moved", {}, "https://elsewhere.example.com/y")
 
 
-class FakeGitHub(cc.GitHub):
-    """Answers the collector's calls from two lists: runs with their jobs, and pull requests."""
+    def test_a_log_is_read_from_its_storage_without_the_token(self):
+        asked = []
 
-    def __init__(self, runs: dict[int, tuple[dict, list[dict]]], pulls: list[dict]):
+        def opener(request, timeout):
+            asked.append((request.host, request.get_header("Authorization")))
+            if request.host == "api.github.com":
+                return refusal(302, "", {"Location": STORAGE + "7?sig=signed", "X-RateLimit-Remaining": "41"})(
+                    request, timeout)
+            return Answer(b"x" * cc.LOG_TAIL_BYTES + b"the end")
+
+        github = cc.GitHub("gh-secret", opener=opener)
+        tail = github.log_tail(REPO, 7)
+        self.assertEqual((len(tail), tail[-7:]), (cc.LOG_TAIL_BYTES, b"the end"))
+        self.assertEqual(asked, [("api.github.com", "Bearer gh-secret"), ("logs.example.com", None)])
+        self.assertEqual((github.calls, github.remaining), (1, 41))
+
+    def test_a_log_that_cannot_be_read(self):
+        def storage(code: int):
+            def opener(request, timeout):
+                if request.host == "api.github.com":
+                    return refusal(302, "", {"Location": STORAGE + "7?sig=signed"})(request, timeout)
+                return refusal(code, "no")(request, timeout)
+            return opener
+
+        for opener, error in ((refusal(410, "Gone"), cc.Missing), (refusal(403, "Must have admin rights"), cc.Refused),
+                              (storage(404), cc.Missing), (storage(500), cc.GitHubError),
+                              (refusal(302, "", {"Location": "http://logs.example.com/7"}), cc.GitHubError)):
+            with self.subTest(error), self.assertRaises(error) as caught:
+                cc.GitHub("gh-secret", opener=opener).log_tail(REPO, 7)
+            self.assertNotIn("signed", str(caught.exception))
+
+
+class FakeGitHub(cc.GitHub):
+    """Answers the collector's calls from two lists: runs with their jobs, and pull requests; and from the logs of some
+    jobs, by the job's number. The repositories in `others` have runs of their own."""
+
+    def __init__(self, runs: dict[int, tuple[dict, list[dict]]], pulls: list[dict], logs: dict[int, str] | None = None):
         super().__init__("gh-secret", opener=self.answer)
-        self.held, self.pulled, self.asked = runs, pulls, []
+        self.runs_held, self.pulled, self.asked = runs, pulls, []
+        self.logs_held = logs or {}
+        self.others: dict[str, dict[int, tuple[dict, list[dict]]]] = {}
         self.broken: set[int] = set()
+        self.logs_read: list[int] = []
+        self.logs_refused = False
+
+    @property
+    def held(self) -> dict[int, tuple[dict, list[dict]]]:
+        return self.runs_held
 
     def answer(self, request, timeout):
         url = urllib.parse.urlsplit(request.full_url)
+        if request.full_url.startswith(STORAGE):
+            return Answer(self.logs_held[int(url.path[1:])].encode())
         query = dict(urllib.parse.parse_qsl(url.query))
         self.asked.append(url.path)
-        path = url.path.removeprefix(f"/repos/{REPO}")
+        repository, path = "/".join(url.path.split("/")[2:4]), "".join(f"/{part}" for part in url.path.split("/")[4:])
+        held = self.others.get(repository, self.held)
         page, size = int(query.get("page", 1)), int(query.get("per_page", 30))
 
         def cut(items):
             return items[(page - 1) * size:page * size]
 
         if path == "":
-            return Answer({"default_branch": "main", "full_name": REPO})
+            return Answer({"default_branch": "main", "full_name": repository})
         if path == "/actions/workflows":
             return Answer({"total_count": 2, "workflows": [
                 {"id": 7, "name": "CI", "path": ".github/workflows/ci.yml", "state": "active"},
@@ -310,16 +358,23 @@ class FakeGitHub(cc.GitHub):
         if path == "/pulls":
             return Answer(cut(sorted(self.pulled, key=lambda p: p["updated_at"], reverse=True)))
         if path == "/actions/runs":
-            runs = sorted((r for r, _ in self.held.values()), key=lambda r: r["created_at"], reverse=True)
+            runs = sorted((r for r, _ in held.values()), key=lambda r: r["created_at"], reverse=True)
             if "created" in query:
                 runs = [r for r in runs if r["created_at"].startswith(query["created"])]
             return Answer({"total_count": len(runs), "workflow_runs": cut(runs)})
         number = int(path.split("/")[3])
         if number in self.broken:
             return refusal(502, "Bad gateway")(request, timeout)
-        if number not in self.held:
+        if path.endswith("/logs"):
+            if self.logs_refused:
+                return refusal(403, "Must have admin rights to Repository.")(request, timeout)
+            if number not in self.logs_held:
+                return refusal(410, "Gone")(request, timeout)
+            self.logs_read.append(number)
+            return refusal(302, "", {"Location": f"{STORAGE}{number}"})(request, timeout)
+        if number not in held:
             return refusal(404, "Not Found")(request, timeout)
-        jobs = self.held[number][1]
+        jobs = held[number][1]
         return Answer({"total_count": len(jobs), "jobs": cut(jobs)})
 
 
@@ -348,11 +403,28 @@ class Collecting(unittest.TestCase):
         self.settings = cc.Settings((REPO,), "gh-secret", DATABASE, since=date(2026, 3, 1), rate_floor=0)
 
     def collect(self, github: FakeGitHub, now: datetime = NOW, **changes) -> cc.Report:
+        (only,) = self.passes(github, now, **changes)
+        if only.failure:
+            raise only.failure
+        return only.report
+
+    def passes(self, github: FakeGitHub, now: datetime = NOW, **changes) -> list[cc.Pass]:
         settings = cc.replace(self.settings, **changes)
-        return cc.Collector(settings, github, self.store, threading.Event(), clock=lambda: now).collect(REPO)
+        with redirect_stdout(io.StringIO()):
+            return cc.Collector(settings, github, self.store, threading.Event(),
+                                clock=lambda: now).collect(settings.repositories)
 
     def rows(self, query: str, *parameters) -> list[tuple]:
         return self.connection.execute(query, parameters).fetchall()
+
+    def daily(self, days: int, logs: dict[int, str], *jobs: tuple[str, int], **changes) -> FakeGitHub:
+        """A run on main on each of the last so many days, each with the jobs named: job 1 of day 3 is number 31."""
+        runs = []
+        for day in range(1, days + 1):
+            start = -(day - 1) * 86_400
+            runs.append((run(day, start=start, end=start + 600, event="push", head_branch="main", **changes),
+                         [job(day * 10 + number, name, start, start + 60) for name, number in jobs]))
+        return FakeGitHub(self.held(*runs), [], logs)
 
     def held(self, *items: tuple[dict, list[dict]]) -> dict[int, tuple[dict, list[dict]]]:
         return {r["id"]: (r, [j | {"run_id": r["id"]} for j in jobs]) for r, jobs in items}
@@ -412,6 +484,123 @@ class Collecting(unittest.TestCase):
         github.broken = set()
         self.assertEqual(self.collect(github).read, 1)
 
+    def test_what_is_new_in_every_repository_comes_before_the_past_of_any(self):
+        github = FakeGitHub(self.held(*(
+            (run(n, start=-86_400 * n), [job(n, "test", -86_400 * n, -86_400 * n + 60)]) for n in range(0, 20))), [])
+        github.others["octo/web"] = {5000: (run(4000, start=0) | {"id": 5000}, [job(99, "test", 0, 60, run_id=5000)])}
+        # Enough to list both and to read four runs of each at most.
+        both = {"repositories": (REPO, "octo/web"), "max_calls": 10, "since": date(2026, 2, 1)}
+        app, web = self.passes(github, START + timedelta(hours=1), **both)
+        jobs = [path.split("/")[-2] for path in github.asked if path.endswith("/jobs")]
+        self.assertEqual(jobs[:2], ["1000", "5000"])
+        self.assertTrue(app.report.behind)
+        self.assertEqual(web.report.read, 1)
+        for minutes in range(1, 40):
+            passes = self.passes(github, START + timedelta(hours=1, minutes=minutes), **both)
+        self.assertEqual([each.report.behind for each in passes], [False, False])
+        self.assertEqual(self.rows("SELECT repository, count(*) FROM ci_runs WHERE jobs_as_of IS NOT NULL GROUP BY 1 "
+                                   "ORDER BY 1"), [(REPO, 20), ("octo/web", 1)])
+
+    def test_a_repository_that_fails_holds_only_itself(self):
+        github = FakeGitHub(self.held((run(1), [job(1, "test", 0, 60)])), [])
+        ask = github.default_branch
+        with mock.patch.object(github, "default_branch", side_effect=lambda name: ask(name) if name == REPO else
+                               self.fail_with(cc.Refused("403 no"))):
+            gone, app = self.passes(github, repositories=("octo/gone", REPO))
+        self.assertIsInstance(gone.failure, cc.Refused)
+        self.assertEqual(app.report.read, 1)
+
+    @staticmethod
+    def fail_with(error: Exception):
+        raise error
+
+    def test_a_failed_job_names_its_tests(self):
+        github = FakeGitHub(self.held(
+            (run(1, conclusion="failure"), [
+                job(1, "test", 0, 60, "failure"), job(2, "lint", 0, 50, "failure"), job(3, "build", 0, 60, "failure"),
+                job(4, "test", 700, 760, attempt=2)]),
+        ), [], {1: "2026-03-02T12:00:01.1234567Z  FAIL  src/a.test.ts > sums > adds\n"
+                   "2026-03-02T12:00:01.1234567Z AssertionError: expected 3 to be 4\n"
+                   "2026-03-02T12:00:01.1234567Z       Tests  1 failed | 7 passed (8)\n", 2: "eslint: 3 problems"})
+        report = self.collect(github)
+        self.assertEqual((report.logs, report.tests_failed, report.behind), (2, 1, False))
+        self.assertEqual(self.rows("SELECT holder, test, kind, message, family, stage, passed_on_retry "
+                                   "FROM ci_test_failure_facts"),
+                         [("src/a.test.ts", "sums > adds", "failed", "AssertionError: expected 3 to be 4", "test", "pr", True)])
+        # GitHub no longer has the build's log. It is not asked for again, nor are the others.
+        github.asked.clear()
+        self.collect(github, NOW + timedelta(minutes=5))
+        self.assertEqual([path for path in github.asked if path.endswith("/logs")], [])
+
+    def test_how_many_tests_ran_each_day(self):
+        logs = {number: VITEST.format(ran) for number, ran in {
+            11: 30, 12: 12, 21: 30, 22: 10, 41: 30, 42: 8, 101: 25}.items()}
+        github = self.daily(4, logs | {n: "ruff: all checks passed" for n in (13, 23, 43)},
+                            ("test 1 of 2", 1), ("test 2 of 2", 2), ("lint", 3))
+        # Nobody pushed code on the third day, and a pull request ran the tests before the second day's push.
+        del github.held[1003]
+        github.held[1050] = (run(50, start=-90_000), [job(101, "test", -90_000, -89_000, run_id=1050)])
+        for minutes in range(3):
+            report = self.collect(github, NOW + timedelta(minutes=minutes), since=date(2026, 2, 20))
+        self.assertFalse(report.behind)
+        self.assertEqual(self.rows("SELECT day::text, tier, tests, counted FROM ci_test_counts ORDER BY 1"), [
+            ("2026-02-27", "test", 38, True), ("2026-02-28", "test", 38, False), ("2026-03-01", "test", 40, True),
+            ("2026-03-02", "test", 42, True)])
+        self.assertNotIn(101, github.logs_read)
+        self.assertEqual(self.rows("SELECT sum(tests_skipped) FROM ci_jobs"), [(6,)])
+
+    def test_a_renamed_job_is_not_counted_beside_its_new_name(self):
+        """`test` becomes `unit` and `api` on 1 March, after two days on a pull request; `docs` is new and small."""
+        github = FakeGitHub({}, [])
+
+        def push(number: int, day: int, jobs: dict[str, int], **changes) -> None:
+            start = -86_400 * day + number
+            ids = {number * 10 + place: name for place, name in enumerate(jobs)}
+            github.held[1000 + number] = (run(number, start=start, end=start + 600, **changes), [
+                job(n, name, start, start + 60, run_id=1000 + number) for n, name in ids.items()])
+            github.logs_held.update({n: VITEST.format(jobs[name]) for n, name in ids.items()})
+
+        main = {"event": "push", "head_branch": "main"}
+        for day in (4, 3, 2, 1):
+            push(day, day, {"test": 100, "e2e": 20}, **main)
+            push(10 + day, day, {"unit": 80, "api": 25, "e2e": 20})
+        push(20, 1, {"unit": 80, "api": 25, "e2e": 20, "docs": 3}, **main)
+        for minutes in range(4):
+            report = self.collect(github, NOW + timedelta(minutes=minutes), since=date(2026, 2, 20))
+        self.assertFalse(report.behind)
+        self.assertEqual(self.rows("SELECT day::text, string_agg(tier || ' ' || tests, ', ' ORDER BY tier) "
+                                   "FROM ci_test_counts GROUP BY day ORDER BY day"), [
+            ("2026-02-26", "e2e 20, test 100"), ("2026-02-27", "e2e 20, test 100"), ("2026-02-28", "e2e 20, test 100"),
+            ("2026-03-01", "api 25, docs 3, e2e 20, unit 80")])
+
+    def test_jobs_of_one_name_in_two_workflows_are_two_tiers(self):
+        github = self.daily(1, {11: VITEST.format(5), 12: VITEST.format(7)}, ("test", 1))
+        github.held[1002] = (run(2, workflow_id=8, name="Lint", event="push", head_branch="main"),
+                             [job(12, "test", 0, 60, run_id=1002)])
+        self.collect(github)
+        self.assertEqual(self.rows("SELECT tier, tests FROM ci_test_counts ORDER BY 1"), [("CI / test", 5), ("Lint / test", 7)])
+
+    def test_a_job_that_runs_no_test_is_asked_three_times_and_then_once_a_week(self):
+        github = self.daily(20, {n * 10 + 1: "ruff: all checks passed" for n in range(1, 21)}, ("lint", 1))
+        for minutes in range(3):
+            report = self.collect(github, NOW + timedelta(minutes=minutes), since=date(2026, 2, 1))
+        self.assertFalse(report.behind)
+        self.assertEqual(github.logs_read, [11, 21, 31])
+
+    def test_no_log_is_read_when_the_settings_say_so_or_the_token_may_not(self):
+        github = self.daily(1, {11: VITEST.format(5)}, ("test", 1))
+        self.collect(github, log_days=0)
+        github.logs_refused = True
+        self.assertFalse(self.collect(github).behind)
+        self.assertIn("admin rights", self.rows("SELECT detail FROM ci_data_quality WHERE check_name = 'logs_refused'")[0][0])
+        self.collect(github)
+        self.assertEqual(sum(path.endswith("/logs") for path in github.asked), 1)
+        # A day later it tries again, and the problem goes.
+        github.logs_refused = False
+        self.collect(github, NOW + timedelta(days=1, minutes=1))
+        self.assertEqual(self.rows("SELECT tests FROM ci_test_counts"), [(5,)])
+        self.assertEqual(self.rows("SELECT * FROM ci_data_quality"), [])
+
     def test_a_push_waits_for_the_slowest_workflow(self):
         lint = {"workflow_id": 8, "name": "Lint", "head_sha": "sha1"}
         github = FakeGitHub(self.held(
@@ -470,7 +659,7 @@ class Collecting(unittest.TestCase):
         import psycopg
 
         self.connection.execute("SET ROLE ci_test_reader")
-        for name in ("ci_run_facts", "ci_job_facts", "ci_steps", "ci_data_quality",
+        for name in ("ci_run_facts", "ci_job_facts", "ci_steps", "ci_data_quality", "ci_test_counts", "ci_test_failure_facts",
                      "ci_pushes('a', '{}', now(), now())", "ci_pull_request_costs('a', '{}', now(), now())"):
             self.assertEqual(self.rows(f"SELECT * FROM {name}"), [])
         for statement in ("DELETE FROM ci_runs", "CREATE TABLE x ()", "DROP VIEW ci_data_quality"):

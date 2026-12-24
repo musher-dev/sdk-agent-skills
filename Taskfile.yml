@@ -68,9 +68,10 @@ tasks:
         exit "$missing"
 
   test:ci-dashboard:
-    desc: Test the ci-dashboard skill's publisher, and its collector against a PostgreSQL started for it (needs Docker).
+    desc: Test the ci-dashboard skill's publisher and log reader, and its collector against a PostgreSQL started for it (needs Docker).
     cmds:
       - python3 -I scripts/test_publish_dashboards.py
+      - python3 -I scripts/test_test_logs.py
       - |
         set -euo pipefail
         db="$(docker run --detach --rm --env POSTGRES_PASSWORD=test --publish 127.0.0.1::5432 postgres:14-alpine)"

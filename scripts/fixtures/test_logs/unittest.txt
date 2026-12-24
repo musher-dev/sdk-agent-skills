@@ -1,0 +1,23 @@
+.sEF
+======================================================================
+ERROR: test_raises (test_unit.Calc.test_raises)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/calc/calc/test_unit.py", line 5, in test_raises
+    def test_raises(self): raise ValueError("no such number")
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: no such number
+
+======================================================================
+FAIL: test_rounds (test_unit.Calc.test_rounds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/calc/calc/test_unit.py", line 4, in test_rounds
+    def test_rounds(self): self.assertEqual(7 // 2, 4)
+                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: 3 != 4
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+FAILED (failures=1, errors=1, skipped=1)

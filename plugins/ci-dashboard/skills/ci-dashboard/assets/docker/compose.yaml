@@ -1,8 +1,8 @@
 # The whole CI dashboard on one machine, to try it for free: PostgreSQL, the collector and Grafana.
 # Part of the ci-dashboard Agent Skill (https://github.com/musher-dev/sdk-agent-skills, MIT).
 #
-# Put it in one folder with Dockerfile, ci_collector.py and schema.sql, and beside it an .env file that is never
-# committed:
+# Put it in one folder with Dockerfile, ci_collector.py, test_logs.py and schema.sql, and beside it an .env file
+# that is never committed:
 #
 #   CI_REPOSITORIES=OWNER/NAME
 #   GITHUB_TOKEN=<a token that can read Actions and pull requests there>

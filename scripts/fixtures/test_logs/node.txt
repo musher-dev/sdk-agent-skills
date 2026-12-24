@@ -1,0 +1,26 @@
+✔ adds (0.366583ms)
+▶ divide
+  ✖ rounds up (0.492ms)
+  ﹣ later (0.072375ms) # SKIP
+✖ divide (0.798125ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 46.853
+
+✖ failing tests:
+
+test at calc.test.mjs:3:28
+✖ rounds up (0.492ms)
+  AssertionError [ERR_ASSERTION]: 3 == 4
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 4,
+    operator: '==',
+    diff: 'simple'
+  }

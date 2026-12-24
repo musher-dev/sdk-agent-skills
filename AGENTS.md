@@ -70,22 +70,25 @@ error, made confidently.
 
 ## Rules for the ci-dashboard plugin only
 
-- **Every fact cites a public primary source you opened and checked when you wrote it**: docs.github.com, grafana.com/docs,
-  postgresql.org and docs.musher.dev. A number the collector measured says so, and when.
+- **Every fact cites a public primary source you opened and checked when you wrote it**: docs.github.com,
+  grafana.com/docs, postgresql.org, docs.musher.dev, and a test tool's own documentation for what it prints. A number
+  the collector measured says so, and when.
 - **No private repository names, private URLs or internal numbers**, in the pages' queries and titles too. Examples use
   generic names.
 - **The collector only reads from GitHub**, needs nothing but `psycopg`, and never logs the token or the database's
   password. The publisher uses the standard library only.
 - **A definition lives in one place:** what one run says in `ci_collector.py`, what needs several runs in a view of
   `schema.sql`. A panel's query never defines "failed", "gate" or "shard" again.
+- **A test tool's reader in `test_logs.py` is written from a real log**, and has a sample of one in
+  `scripts/fixtures/test_logs/`: made with a small project of our own, never copied from someone's repository.
 - **The two pages keep `pluginVersion` on every panel.** Without it Grafana 12 migrates the scatter charts as if they
   were from before 11.1, and they show only "Err".
 - **One pair of pages for every repository.** The skill looks for a Grafana and its CI pages first, and a new repository
   joins them. `publish_dashboards.py` never changes a page that is there unless it is told to with `--replace`.
 - **Grafana on Musher is a suggestion**, only to a user who has no Grafana, with the live price read when it is made.
   Never write a price into the skill.
-- **`task test:ci-dashboard` runs the publisher's tests** against a made-up Grafana, **and the collector's** against a
-  PostgreSQL that it starts and removes.
+- **`task test:ci-dashboard` runs the publisher's tests** against a made-up Grafana, the log reader's on its samples,
+  **and the collector's** against a PostgreSQL that it starts and removes.
 
 ## Known gaps the musher skill states, and removes once they're fixed
 
