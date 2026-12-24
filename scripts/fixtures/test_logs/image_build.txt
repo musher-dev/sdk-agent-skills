@@ -1,0 +1,64 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 133B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.14-slim
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/4] FROM docker.io/library/python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+#4 resolve docker.io/library/python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 291B done
+#5 DONE 0.0s
+
+#6 [2/4] WORKDIR /home/runner/work/calc/calc
+#6 DONE 0.0s
+
+#7 [3/4] COPY test_unit.py .
+#7 DONE 0.0s
+
+#8 [4/4] RUN python -m unittest
+#8 0.289 .sF
+#8 0.289 ======================================================================
+#8 0.289 FAIL: test_rounds (test_unit.Calc.test_rounds)
+#8 0.289 ----------------------------------------------------------------------
+#8 0.289 Traceback (most recent call last):
+#8 0.289   File "/home/runner/work/calc/calc/test_unit.py", line 9, in test_rounds
+#8 0.289     self.assertEqual(7 // 2, 4)
+#8 0.289     ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+#8 0.289 AssertionError: 3 != 4
+#8 0.289 
+#8 0.289 ----------------------------------------------------------------------
+#8 0.289 Ran 3 tests in 0.000s
+#8 0.289 
+#8 0.289 FAILED (failures=1, skipped=1)
+#8 ERROR: process "/bin/sh -c python -m unittest" did not complete successfully: exit code: 1
+------
+ > [4/4] RUN python -m unittest:
+0.289 Traceback (most recent call last):
+0.289   File "/home/runner/work/calc/calc/test_unit.py", line 9, in test_rounds
+0.289     self.assertEqual(7 // 2, 4)
+0.289     ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+0.289 AssertionError: 3 != 4
+0.289 
+0.289 ----------------------------------------------------------------------
+0.289 Ran 3 tests in 0.000s
+0.289 
+0.289 FAILED (failures=1, skipped=1)
+------
+Dockerfile:4
+--------------------
+   2 |     WORKDIR /home/runner/work/calc/calc
+   3 |     COPY test_unit.py .
+   4 | >>> RUN python -m unittest
+   5 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c python -m unittest" did not complete successfully: exit code: 1
