@@ -3802,6 +3802,17 @@
                 },
                 "properties": [
                   {
+                    "id": "custom.wrapText",
+                    "value": true
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "auto",
+                      "wrapText": true
+                    }
+                  },
+                  {
                     "id": "custom.width",
                     "value": 140
                   }
@@ -3940,7 +3951,7 @@
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "short",
+              "unit": "locale",
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
