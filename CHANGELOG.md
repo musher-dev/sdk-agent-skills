@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.7](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.6...v0.4.7) (2026-12-24)
+
+
+### Bug Fixes
+
+* **skill:** read Storybook, conftest and image build tests from the logs ([#50](https://github.com/musher-dev/sdk-agent-skills/issues/50)) ([89bc4fd](https://github.com/musher-dev/sdk-agent-skills/commit/89bc4fd8ad25be8c3ec926a8c7e787909ec3307f))
+
 ## [0.4.6](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.5...v0.4.6) (2026-12-24)
 
 
