@@ -60,7 +60,7 @@ first). Don't build a schedule that suspends and resumes it in its place.
 ## Updating
 
 - **Your own app:** run `musher deploy` again with the same name. It updates the deployment in place and keeps its
-  URL. An unchanged file does nothing; `--force` rolls it anyway.
+  URL. An unchanged app does nothing; `--force` rolls it anyway.
 - **A blueprint you own, through the API:** create and publish the next revision, then
   `POST /v1/deployments/{id}:update` with `{"revision": <n>}`. An update gives every node a new replica, changed
   or not, and a node with a volume is down while the volume detaches and attaches again, which can take minutes. Put your changes in
