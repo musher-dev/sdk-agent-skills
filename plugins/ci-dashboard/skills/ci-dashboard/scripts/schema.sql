@@ -426,54 +426,49 @@ WITH ran AS (
   FROM ran
   WHERE tests > 0
   ORDER BY repository, workflow_id, family, day, preference, created_at DESC, run_id DESC
-), homes AS (
-  -- Each job where it counts best: on main, if it ever passed there.
-  SELECT repository, workflow_id, family, preference, min(day) AS first_day,
+), placed AS (
+  -- Each count, with where its job counts best: on main, if it ever passed there. And the same of its workflow.
+  SELECT *, min(preference) OVER job AS best, min(change) OVER job = max(change) OVER job AS of_one_change,
+    min(preference) OVER workflow AS workflow_best, min(day) OVER workflow AS workflow_day
+  FROM counts
+  WINDOW job AS (PARTITION BY repository, workflow_id, family), workflow AS (PARTITION BY repository, workflow_id)
+), jobs AS (
+  SELECT repository, workflow_id, family, best, workflow_day, min(day) AS first_day,
     min(created_at) AS first_at, (array_agg(run_id ORDER BY created_at, run_id))[1] AS first_run,
     (array_agg(tests ORDER BY created_at, run_id))[1] AS first_tests,
     max(created_at) AS last_at, (array_agg(run_id ORDER BY created_at DESC, run_id DESC))[1] AS last_run,
-    (array_agg(tests ORDER BY created_at DESC, run_id DESC))[1] AS last_tests,
-    count(DISTINCT change) AS changes
-  FROM (
-    SELECT *, min(preference) OVER (PARTITION BY repository, workflow_id, family) AS best
-    FROM counts
-  ) AS c
+    (array_agg(tests ORDER BY created_at DESC, run_id DESC))[1] AS last_tests
+  FROM placed
   WHERE preference = best
-  GROUP BY repository, workflow_id, family, preference
+  GROUP BY repository, workflow_id, family, best, workflow_day
 ), renames AS (
   -- A job, and the new ones that came once it was gone.
   SELECT old.repository, old.workflow_id, old.family AS old_family, new.family AS new_family, new.first_day,
     sum(new.first_tests) OVER (PARTITION BY old.repository, old.workflow_id, old.family) * 2 >= old.last_tests AS replaced
-  FROM homes AS old
-  JOIN homes AS new ON new.repository = old.repository AND new.workflow_id = old.workflow_id
-    AND new.preference = old.preference AND new.first_at > old.last_at
-  WHERE new.first_day > (SELECT min(c.day) FROM counts AS c WHERE c.repository = new.repository AND c.workflow_id = new.workflow_id)
+  FROM jobs AS old
+  JOIN jobs AS new ON new.repository = old.repository AND new.workflow_id = old.workflow_id
+    AND new.best = old.best AND new.first_at > old.last_at
+  WHERE new.first_day > new.workflow_day
     AND NOT EXISTS (SELECT 1 FROM ci_jobs AS j WHERE j.run_id = new.first_run AND j.family = old.family)
     AND NOT EXISTS (SELECT 1 FROM ci_jobs AS j WHERE j.run_id = old.last_run AND j.family = new.family)
+), dated AS (
+  -- The day a rename ended or began a job goes to each of its counts by a window: a join of the two is slow, because the
+  -- planner cannot know how few renames there are.
+  SELECT *, min(ends) OVER job AS ended, min(begins) OVER job AS began
+  FROM (
+    SELECT repository, workflow_id, workflow_name, family, day, tests, run_id,
+      best = 3 AND workflow_best < 3 AND of_one_change AS unmerged, NULL::date AS ends, NULL::date AS begins
+    FROM placed
+    UNION ALL
+    SELECT repository, workflow_id, NULL, old_family, NULL, NULL, NULL, false, first_day, NULL FROM renames WHERE replaced
+    UNION ALL
+    SELECT repository, workflow_id, NULL, new_family, NULL, NULL, NULL, false, NULL, first_day FROM renames WHERE replaced
+  ) AS c
+  WINDOW job AS (PARTITION BY repository, workflow_id, family)
 ), kept AS (
-  SELECT c.repository, c.workflow_id, c.workflow_name, c.family, c.day, c.tests, c.run_id, ended.day AS ended
-  FROM counts AS c
-  JOIN homes AS h USING (repository, workflow_id, family)
-  LEFT JOIN LATERAL (
-    SELECT min(n.first_day) AS day
-    FROM renames AS n
-    WHERE n.replaced AND n.repository = c.repository AND n.workflow_id = c.workflow_id AND n.old_family = c.family
-  ) AS ended ON true
-  WHERE (ended.day IS NULL OR c.day < ended.day)
-    AND NOT EXISTS (
-      SELECT 1
-      FROM renames AS n
-      WHERE n.replaced AND n.repository = c.repository AND n.workflow_id = c.workflow_id AND n.new_family = c.family
-        AND c.day < n.first_day
-    )
-    AND NOT (
-      h.preference = 3 AND h.changes = 1
-      AND EXISTS (
-        SELECT 1
-        FROM homes AS b
-        WHERE b.repository = c.repository AND b.workflow_id = c.workflow_id AND b.preference < 3
-      )
-    )
+  SELECT repository, workflow_id, workflow_name, family, day, tests, run_id, ended
+  FROM dated
+  WHERE day IS NOT NULL AND NOT unmerged AND (ended IS NULL OR day < ended) AND (began IS NULL OR day >= began)
 ), spans AS (
   SELECT c.repository, c.day, c.tests, c.run_id, c.ended,
     CASE

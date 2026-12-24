@@ -565,6 +565,8 @@ class Collecting(unittest.TestCase):
             push(day, day, {"test": 100, "e2e": 20}, **main)
             push(10 + day, day, {"unit": 80, "api": 25, "e2e": 20})
         push(20, 1, {"unit": 80, "api": 25, "e2e": 20, "docs": 3}, **main)
+        # An open pull request adds a job. It counts once it is merged.
+        push(30, 1, {"unit": 80, "api": 25, "e2e": 20, "load": 50}, head_branch="load-tests")
         for minutes in range(4):
             report = self.collect(github, NOW + timedelta(minutes=minutes), since=date(2026, 2, 20))
         self.assertFalse(report.behind)
