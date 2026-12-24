@@ -1,4 +1,4 @@
-"""The ci-dashboard collector, on made-up GitHub answers.
+"""The ci-dashboard collector, on made-up GitHub answers, and its log reader (test_test_logs.py) on its samples.
 
 `task test:ci-dashboard` runs it with a PostgreSQL of its own; without CI_DASHBOARD_TEST_DATABASE_URL, an owner's
 address to an empty server, the database tests are skipped.
@@ -26,6 +26,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(SKILL / "scripts"))
 
 import ci_collector as cc  # noqa: E402
+import test_test_logs  # noqa: E402
 
 REPO = "octo/app"
 START = datetime(2026, 3, 2, 12, 0, tzinfo=UTC)
@@ -678,6 +679,12 @@ class Collecting(unittest.TestCase):
         self.assertEqual(self.rows(problem), [("401 Bad credentials",)])
         self.collect(github)
         self.assertEqual(self.rows(problem), [])
+
+
+def load_tests(loader: unittest.TestLoader, tests: unittest.TestSuite, _pattern: str | None) -> unittest.TestSuite:
+    """Run the log reader's tests with the collector's, which reads the logs."""
+    tests.addTests(loader.loadTestsFromModule(test_test_logs))
+    return tests
 
 
 if __name__ == "__main__":
