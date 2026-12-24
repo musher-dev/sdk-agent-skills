@@ -17,7 +17,9 @@ The deployment id is `metadata.id` in any deployment response. To look one up by
 - **Per node:** `GET /v1/deployments/{id}/replicas` gives each node's rollout stage and each replica's placement.
   `GET /v1/deployments/{id}/activity` is the timeline, newest first.
 - **CLI:** `musher status <name> --json`. Add `--conditions` or `--replicas` for more detail, and `--watch` to follow it.
-- **List:** `GET /v1/organizations/{org}/deployments`, or `musher list --json`.
+- **List:** `GET /v1/organizations/{org}/deployments`, or `musher deployment list --json`. The CLI's answer is an
+  object: the deployments are in `data`, and `meta.hasMore` says whether there are more. `--all` reads every page.
+  This needs musher CLI 0.6.0 or later. Before that the command was `musher list`, and its answer was a bare array.
 
 ## URLs
 
@@ -58,7 +60,7 @@ first). Don't build a schedule that suspends and resumes it in its place.
 ## Updating
 
 - **Your own app:** run `musher deploy` again with the same name. It updates the deployment in place and keeps its
-  URL. An unchanged file does nothing; `--force` rolls it anyway.
+  URL. An unchanged app does nothing; `--force` rolls it anyway.
 - **A blueprint you own, through the API:** create and publish the next revision, then
   `POST /v1/deployments/{id}:update` with `{"revision": <n>}`. An update gives every node a new replica, changed
   or not, and a node with a volume is down while the volume detaches and attaches again, which can take minutes. Put your changes in

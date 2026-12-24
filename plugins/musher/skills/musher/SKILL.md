@@ -20,7 +20,7 @@ compatibility: >-
   (https://mcp.musher.dev) connected, with no key. The API and CLI routes need
   network access to api.musher.dev and a Musher API key in MUSHER_API_KEY.
   Building and deploying the user's own code with the CLI needs musher CLI
-  0.4.1 or later, Docker or BuildKit, and a container registry to push to.
+  0.5.0 or later, Docker or BuildKit, and a container registry to push to.
 metadata:
   author: musher-dev
   version: "0.4.4" # x-release-please-version

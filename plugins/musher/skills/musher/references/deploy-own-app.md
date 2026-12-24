@@ -54,30 +54,35 @@ unchanged deployment does nothing; `--force` rolls it anyway. Exit code 8 means 
 
 ## Building from source
 
-`musher init` detects the project and writes `musher.yaml` with an explicit build recipe. Review that file with the
-user before the first deploy. `musher deploy` then builds the image locally, pushes it to the user's own registry
-and deploys that exact digest.
+This needs musher CLI 0.5.0 or later. `musher init` detects how the app is built and writes a `.musher/` directory,
+and leaves out a compute profile it could not look up. `musher validate` says what is missing. Without a network it
+checks the documents only, not whether the platform accepts them.
 
-```yaml
-apiVersion: musher.dev/v1
-kind: App
-metadata:
-  name: web
-spec:
-  workload:
-    kind: SERVICE
-    build:
-      repository: ghcr.io/acme/web   # where the image is pushed
-      context: .
-      dockerfile: Dockerfile
-    endpoints:
-      http: {targetPort: 8080}
+```bash
+musher init --repository ghcr.io/acme/web --port 8080 --json --no-input
+musher validate
+musher deploy --json --no-input
 ```
+
+| File | Holds |
+| --- | --- |
+| `.musher/config.yaml` | The project's name, and in `spec.images` where each image is pushed |
+| `.musher/blueprint.yaml` | What runs, on which compute profile, and who can reach it |
+| `.musher/components/<name>.yaml` | How the image is built, and the ports it serves |
+
+Review the files with the user before the first deploy. `init` makes the endpoint `PUBLIC` in `blueprint.yaml`, so
+anyone can open it: say so, and ask. `musher deploy` then builds the image locally, pushes it to the user's own
+registry and deploys that exact digest. `--port` and `--kind` belong to `--image`: a project's documents hold them,
+and `deploy` refuses the flags.
+
+**A `musher.yaml` from an older CLI isn't read any more.** `deploy` refuses it with exit code 64. Run `musher init`
+beside it: it writes the `.musher/` files under the same name, so the next deploy updates the same app, and lists what
+they cannot hold. Once the user has checked the new files, the old one can be deleted.
 
 - The build needs Docker (or a standalone BuildKit) on this machine, and push access to the registry (`docker login`).
   Musher doesn't host a registry.
 - Images are built for `linux/amd64` by default, so a build on Apple Silicon still runs. Override with `--platform`.
-- `musher.yaml` stays on this machine. The CLI compiles it into a component and a blueprint before it calls the API.
+- The build recipe stays on this machine. The CLI publishes the component with the built image's digest in its place.
 
 ## Private images
 

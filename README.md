@@ -105,7 +105,7 @@ balance of $0, so add funds first (below).
 - **A balance.** Usage is prepaid. An Owner or Admin adds funds in the Console under **Settings → Billing
   overview → Add funds**. Compute is billed only from the moment a deployment is healthy, and a deploy that fails
   first is never billed.
-- **For building and deploying your own code with the CLI:** the `musher` CLI 0.4.1 or later
+- **For building and deploying your own code with the CLI:** the `musher` CLI 0.5.0 or later
   ([install it](https://docs.musher.dev/get-started/install-the-cli)), Docker or BuildKit, and a container registry
   to push to. An image that is already pushed also deploys through the MCP tools or the API.
 
