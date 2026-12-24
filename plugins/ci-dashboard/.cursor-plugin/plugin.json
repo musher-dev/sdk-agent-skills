@@ -1,6 +1,6 @@
 {
   "name": "ci-dashboard",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "description": "Build a team's own Grafana CI dashboard for its GitHub repositories: pull request wait, machine time, slow jobs and steps, and failures over weeks and months. A small collector copies GitHub Actions history into PostgreSQL.",
   "author": {
     "name": "Musher",

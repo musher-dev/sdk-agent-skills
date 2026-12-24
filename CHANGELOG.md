@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.6](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.5...v0.4.6) (2026-12-24)
+
+
+### Features
+
+* **skill:** show failing tests and test counts in the ci-dashboard pages ([#46](https://github.com/musher-dev/sdk-agent-skills/issues/46)) ([7001b9e](https://github.com/musher-dev/sdk-agent-skills/commit/7001b9ea639c235b520829fbcb86116f3f771a47))
+
 ## [0.4.5](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.4...v0.4.5) (2026-12-24)
 
 
