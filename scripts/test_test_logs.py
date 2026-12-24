@@ -25,6 +25,8 @@ SUITES = {
     "bun": (2, 1, [("calc.test.ts::divide > rounds up", "failed", "expect(received).toBe(expected)")]),
     "cargo": (2, 1, [("src/lib.rs::tests::divide::rounds_up", "failed",
                       "assertion `left == right` failed: rounds up")]),
+    # The tests of a policy; `conftest test`, which holds files to one, says nothing of skipped tests.
+    "conftest": (3, 1, [("data.main::test_rounds_up", "failed", None)]),
     "deno": (2, 1, [("calc_test.ts::rounds up", "failed", "Error: Values are not equal: 3 and 4")]),
     "dotnet": (2, 1, [("Calc.CalcTests::RoundsUp", "failed", "Assert.Equal() Failure: Values differ")]),
     "dotnet_platform": (2, 1, [("Calc.CalcTests::RoundsUp", "failed", "Assert.Equal() Failure: Values differ")]),
@@ -42,6 +44,8 @@ SUITES = {
     "gradle_events_failed": (3, 1, [
         ("CalcTest::raises()", "failed", "java.lang.IllegalStateException at CalcTest.java:2"),
         ("CalcTest::roundsUp()", "failed", "org.opentest4j.AssertionFailedError at CalcTest.java:2")]),
+    # `docker build` prints a failed step's last lines again: counted once.
+    "image_build": (2, 1, [("test_unit.Calc::test_rounds", "failed", "AssertionError: 3 != 4")]),
     "jest": (2, 1, [("calc.test.js::divide > rounds up", "failed",
                      "expect(received).toBe(expected) // Object.is equality")]),
     "maven": (3, 1, [("CalcTest::roundsUp", "failed", "expected: <4> but was: <3>"),
@@ -79,6 +83,9 @@ SUITES = {
                        "Error: Cannot find module './missing' imported from /home/runner/work/calc/calc/broken.test.ts"),
                       ("calc.test.ts::divide > rounds up", "failed",
                        "AssertionError: expected 3 to be 4 // Object.is equality")]),
+    # The addon puts the browser after the project's name, and a link before the story's message.
+    "vitest_storybook": (2, 1, [("src/calc.stories.ts::Rounds up", "failed",
+                                 "expected '3' to be '4' // Object.is equality")]),
 }
 
 
@@ -100,7 +107,11 @@ class ToolTests(unittest.TestCase):
             for where, log in (("printed", text), ("on GitHub", on_github(text)),
                                ("under Task", on_github(text, "[\x1b[34mapi:_tests\x1b[0m] ")),
                                ("under Turborepo", on_github(text, "@acme/web:test:unit: ")),
-                               ("under pnpm", on_github(text, "packages/web test: "))):
+                               ("under pnpm", on_github(text, "packages/web test: ")),
+                               ("in an image build", on_github(text, "#18 20.99 ")),
+                               ("in an image build's task", on_github(text, "[image:build] #18 20.99 [test:unit] "))):
+                if tool == "image_build" and where.startswith("in an image build"):
+                    continue
                 with self.subTest(tool=tool, where=where):
                     self.assertEqual(seen(test_logs.read(log)), expected)
 
@@ -188,7 +199,7 @@ class OtherTests(unittest.TestCase):
     def test_a_log_with_no_test_in_it_says_nothing(self):
         text = ("2026-11-28T08:41:55Z ruff: 3 errors\n2026-11-28T08:41:56Z error: Process completed with exit code 1.\n"
                 "ok  \texample.com/calc\t0.002s\n12 files changed, 3 insertions(+)\nTests are skipped\n"
-                "FAIL: 3 links are broken\n1111 tests, 1111 passed, 0 warnings, 0 failures, 0 exceptions, 0 skipped\n")
+                "FAIL: 3 links are broken\n26 tests, 26 passed, 0 warnings, 0 failures, 0 exceptions\n")
         self.assertEqual(seen(test_logs.read(text)), (None, None, []))
 
     def test_each_surefire_module_is_counted_and_no_class(self):

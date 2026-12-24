@@ -15,7 +15,9 @@ So nothing in a repository has to change for its tests to be counted. `read` kno
   Elixir       ExUnit
   Swift        swift test: XCTest, Swift Testing
   Shell        Bats, and anything else that prints TAP
-  Policy       terraform test and tofu test, opa test
+  Policy       terraform test and tofu test, opa test, conftest verify
+
+Tests that run while an image is built (`docker build`) are read too.
 
 A test's id is the file, package or class that holds it, `::`, and its name within: `tests/test_a.py::TestB::test_c`,
 `src/a.test.ts::suite > name`, `example.com/pkg::TestA/b`. What failed as a whole, such as a file that did not load, has
@@ -37,6 +39,9 @@ TIMESTAMP = re.compile(r"^\ufeff?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z 
 # What a task runner puts before each line of a command: Task's `[api:_pytest] `, Turborepo's `web:test: ` and
 # `@acme/web:test:unit: `, and `packages/web test: ` of pnpm's recursive run. Maven's `[ERROR] ` is its own.
 TASK_PREFIX = re.compile(r"^(?!\[(?:INFO|WARNING|ERROR|DEBUG)\])(?:\[[\w:.-]+\] |@?[\w./-]+:[\w-]*test[\w:-]*: |[\w@./-]+ [\w:-]*test[\w:-]*: )")
+# What `docker build` puts before each line of a step: the step's number and its seconds. A failed step's last lines come
+# again below, with the seconds alone: left as they are, so that nothing counts twice.
+BUILD_PREFIX = re.compile(r"^#\d+ \d+\.\d+(?: |$)")
 # What GitHub puts before a line one of its problem matchers took for an error.
 ERROR_MARK = re.compile(r"^##\[(?:error|warning)\](?!Process completed)")
 MESSAGE_LIMIT = 300
@@ -77,9 +82,14 @@ Reader = Callable[[Sequence[str], Found], None]
 
 
 def clean(raw: str) -> str:
-    """A log line as the tool printed it: GitHub's timestamp, colour codes and a task runner's prefix removed."""
+    """A log line as the tool printed it: GitHub's timestamp, colour codes, an image build's and a task runner's prefix
+    removed."""
     line = TIMESTAMP.sub("", ANSI.sub("", raw.rstrip("\r\n")), count=1)
-    return TASK_PREFIX.sub("", ERROR_MARK.sub("", line, count=1), count=1).rstrip()
+    line = TASK_PREFIX.sub("", ERROR_MARK.sub("", line, count=1), count=1)
+    if BUILD_PREFIX.match(line):
+        # The build may run a task of its own.
+        line = TASK_PREFIX.sub("", BUILD_PREFIX.sub("", line, count=1), count=1)
+    return line.rstrip()
 
 
 def read(text: str) -> LogTests:
@@ -187,7 +197,11 @@ VITEST_COUNT = re.compile(r"^\s*Tests {2}(?P<counts>\d+ [a-z].*) \(\d+\)$")
 # ` FAIL  src/a.test.ts > suite > name`, with a project's name before the file where there are several, ` FAIL  a.ts [
 # a.ts ]` for a file that did not load. Tests that failed alike follow one another, and the message comes once.
 VITEST_FAILED = re.compile(
-    rf"^\s*FAIL {{2,}}(?:\|?[\w@/. -]+?\|? +)?(?P<file>{SCRIPT})(?: > (?P<name>.+)| \[ .+ \])?$")
+    rf"^\s*FAIL {{2,}}(?:\|?[\w@/. ()-]+?\|? +)?(?P<file>{SCRIPT})(?: > (?P<name>.+)| \[ .+ \])?$")
+
+
+# What Storybook's addon writes before a story's own message.
+STORYBOOK_SAID = re.compile(r"^(?:\w*Error:|Click to debug the error directly in Storybook: \S+)$")
 
 
 def _merged(after: Sequence[str]) -> bool:
@@ -207,7 +221,7 @@ def _vitest(lines: Sequence[str], found: Found) -> None:
         if match:
             waiting.append((match["file"], match["name"] or ""))
             continue
-        if waiting and line.strip():
+        if waiting and line.strip() and not STORYBOOK_SAID.match(line):
             said = None if VITEST_FILES.match(line) or line.startswith("⎯") else line
             for file, name in waiting:
                 found.fail(file, name, said, "failed" if name else "error")
@@ -831,6 +845,12 @@ def _terraform(lines: Sequence[str], found: Found) -> None:
 
 OPA_COUNT = re.compile(r"^(?P<what>PASS|FAIL|ERROR|SKIPPED): (?P<number>\d+)/\d+$")
 OPA_FAILED = re.compile(r"^(?P<holder>data\.\S+)\.(?P<name>[^.\s]+): (?P<what>FAIL|ERROR) \(")
+# `conftest verify` runs a policy's tests, and says how many it skipped. `conftest test` holds files to the policy, which
+# is no test of it, and says nothing of skipped ones.
+CONFTEST_COUNT = re.compile(
+    r"^\d+ tests?, (?P<passed>\d+) passed, \d+ warnings?, (?P<failed>\d+) failures?, \d+ exceptions?, "
+    r"(?P<skipped>\d+) skipped$")
+CONFTEST_FAILED = re.compile(r"^FAIL - \S+\.rego - +- (?P<holder>data\.\S+)\.(?P<name>[^.\s]+)$")
 
 
 def _opa(lines: Sequence[str], found: Found) -> None:
@@ -838,6 +858,10 @@ def _opa(lines: Sequence[str], found: Found) -> None:
         found.count(0, match["number"]) if match["what"] == "SKIPPED" else found.count(match["number"])
     for _, match in _matches(OPA_FAILED, lines):
         found.fail(match["holder"], match["name"], kind="failed" if match["what"] == "FAIL" else "error")
+    for _, match in _matches(CONFTEST_COUNT, lines):
+        found.count(int(match["passed"]) + int(match["failed"]), match["skipped"])
+    for _, match in _matches(CONFTEST_FAILED, lines):
+        found.fail(match["holder"], match["name"])
 
 
 READERS: tuple[Reader, ...] = (

@@ -88,9 +88,10 @@ one passed run a day for how many tests ran: on the default branch, else in the 
 | Elixir | ExUnit |
 | Swift | `swift test`: XCTest, Swift Testing |
 | Shell, and anything that prints [TAP](https://testanything.org/tap-version-14-specification.html) | Bats and others |
-| Policy | `terraform test`, `tofu test`, `opa test` |
+| Policy | `terraform test`, `tofu test`, `opa test`, [`conftest verify`](https://www.conftest.dev/) |
 
-Several tools in one job add up, and a job's shards count together. Two tools say how many tests ran only when asked:
+Several tools in one job add up, and a job's shards count together. Tests that run while `docker build` makes an image
+count too. Two tools say how many tests ran only when asked:
 
 - **Go:** for a package that passes,
   [`go test ./...` prints one line and no count](https://pkg.go.dev/cmd/go#hdr-Test_packages). `go test -v` or gotestsum
