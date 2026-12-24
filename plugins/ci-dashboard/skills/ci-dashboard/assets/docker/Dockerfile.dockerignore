@@ -1,4 +1,5 @@
-# The image needs these two files and nothing else, so an .env file beside them is never sent to the builder.
+# The image needs these three files and nothing else, so an .env file beside them is never sent to the builder.
 *
 !ci_collector.py
+!test_logs.py
 !schema.sql

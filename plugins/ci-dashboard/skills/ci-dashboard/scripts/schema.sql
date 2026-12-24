@@ -14,8 +14,11 @@ DROP FUNCTION IF EXISTS ci_pull_request_costs(text, text[], timestamptz, timesta
 DROP FUNCTION IF EXISTS ci_pushes(text, text[], timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS ci_periods(timestamptz, timestamptz);
 DROP VIEW IF EXISTS ci_data_quality;
+DROP VIEW IF EXISTS ci_test_counts;
+DROP VIEW IF EXISTS ci_test_failure_facts;
 DROP VIEW IF EXISTS ci_job_facts;
 DROP VIEW IF EXISTS ci_run_facts;
+DROP FUNCTION IF EXISTS ci_counting_order(text);
 
 -- The collector's own notes, per repository: how far it has read, when it last succeeded, why it last failed.
 CREATE TABLE IF NOT EXISTS ci_state (
@@ -114,7 +117,30 @@ CREATE TABLE IF NOT EXISTS ci_jobs (
   html_url text NOT NULL
 );
 
+-- What a job's log says of its tests (test_logs.py). The logs of failed jobs are read, and of each job one passed run's a
+-- day. log_reads counts the tries, and log_failure is why the last one failed.
+--   tests_ran      the tests that passed or failed in the job, every tool's together; null while the log is unread, or
+--                  when it names no total
+--   tests_skipped  those a tool said it skipped
+ALTER TABLE ci_jobs ADD COLUMN IF NOT EXISTS log_read_at timestamptz;
+ALTER TABLE ci_jobs ADD COLUMN IF NOT EXISTS log_reads integer NOT NULL DEFAULT 0;
+ALTER TABLE ci_jobs ADD COLUMN IF NOT EXISTS log_failure text;
+ALTER TABLE ci_jobs ADD COLUMN IF NOT EXISTS tests_ran integer;
+ALTER TABLE ci_jobs ADD COLUMN IF NOT EXISTS tests_skipped integer;
+
 CREATE INDEX IF NOT EXISTS ci_jobs_run ON ci_jobs (run_id, run_attempt);
+CREATE INDEX IF NOT EXISTS ci_jobs_log_due ON ci_jobs (run_id) WHERE outcome = 'failed' AND log_read_at IS NULL;
+CREATE INDEX IF NOT EXISTS ci_jobs_tests_ran ON ci_jobs (run_id) WHERE tests_ran IS NOT NULL;
+
+-- Each test a failed job's log names. test_id is its file, package or class, then '::', then its own name; kind is
+-- 'failed', or 'error' for a test, or a file of them, that stopped before it could pass or fail.
+CREATE TABLE IF NOT EXISTS ci_test_failures (
+  job_id bigint NOT NULL REFERENCES ci_jobs ON DELETE CASCADE,
+  test_id text NOT NULL,
+  kind text NOT NULL,
+  message text,
+  PRIMARY KEY (job_id, test_id, kind)
+);
 
 -- The steps of each job that ran, deleted after CI_KEEP_STEPS_DAYS.
 CREATE TABLE IF NOT EXISTS ci_steps (
@@ -329,6 +355,140 @@ FROM ci_jobs AS j
 JOIN ci_run_facts AS f ON f.run_id = j.run_id
 LEFT JOIN ci_run_attempts AS a ON a.run_id = j.run_id AND a.run_attempt = j.run_attempt;
 
+-- Each test a failed job's log names, with its job's facts:
+--   holder, test     the two halves of test_id: the file, package or class, and the test's own name
+--   passed_on_retry  its job passed when it was re-run: a flaky test. A job that named more than 10 failed tests broke as
+--                    a whole, so its tests are not called flaky
+CREATE VIEW ci_test_failure_facts AS
+SELECT
+  t.job_id,
+  t.test_id,
+  split_part(t.test_id, '::', 1) AS holder,
+  CASE WHEN position('::' IN t.test_id) > 0 THEN substring(t.test_id FROM position('::' IN t.test_id) + 2) END AS test,
+  t.kind,
+  t.message,
+  j.passed_on_retry AND (SELECT count(*) FROM ci_test_failures AS o WHERE o.job_id = t.job_id) <= 10 AS passed_on_retry,
+  j.family,
+  j.name,
+  j.run_id,
+  j.run_attempt,
+  j.completed_at,
+  j.html_url,
+  j.repository,
+  j.workflow,
+  j.stage,
+  j.pr_number,
+  j.head_branch,
+  j.change_type,
+  j.run_created_at
+FROM ci_test_failures AS t
+JOIN ci_job_facts AS j ON j.job_id = t.job_id;
+
+-- Which of a day's runs says how many tests a job holds: one of a commit on the default branch, else one of the merge
+-- queue, else a pull request's, else a scheduled or dispatched one.
+CREATE FUNCTION ci_counting_order(stage text) RETURNS integer
+LANGUAGE sql IMMUTABLE
+AS $$
+  SELECT CASE stage WHEN 'main' THEN 1 WHEN 'release' THEN 1 WHEN 'merge_queue' THEN 2 WHEN 'background' THEN 4 ELSE 3 END
+$$;
+
+-- How many tests each job ran, its shards together, on each UTC day: what its logs say of the day's newest run in which
+-- it passed whole, chosen by ci_counting_order. A tier is the job, with its workflow's name when two workflows have a job
+-- of that name.
+-- A job need not run every day: a change that touches no code may skip the tests. So a day between two counts holds the
+-- count before it, and so do the days, 3 at most, from a job's last count to the repository's. `counted` tells a day's
+-- own count from one it holds.
+-- A job that is renamed, split or merged is not counted beside the jobs it became. It ends on the day the new ones begin
+-- when the workflow's runs have the one or the others, never both, and the new ones run at least half its tests; before
+-- that day the new ones are a pull request's own, and are not counted. Nor is a job only one pull request ever ran, where
+-- the workflow also runs on the default branch or in the merge queue.
+CREATE VIEW ci_test_counts AS
+WITH ran AS (
+  SELECT r.repository, r.workflow_id, r.workflow_name, j.family, (r.created_at AT TIME ZONE 'UTC')::date AS day,
+    r.run_id, r.created_at, COALESCE(r.pr_number::text, r.head_branch) AS change, ci_counting_order(r.stage) AS preference,
+    sum(j.tests_ran) AS tests
+  FROM ci_jobs AS j
+  JOIN ci_runs AS r ON r.run_id = j.run_id
+  WHERE j.tests_ran IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1
+      FROM ci_jobs AS other
+      WHERE other.run_id = j.run_id
+        AND other.family = j.family
+        AND other.executed
+        AND NOT other.carried
+        AND (other.outcome IS DISTINCT FROM 'passed' OR other.log_read_at IS NULL)
+    )
+  GROUP BY r.repository, r.workflow_id, r.workflow_name, j.family, r.run_id, r.created_at, r.stage, r.pr_number, r.head_branch
+), counts AS (
+  SELECT DISTINCT ON (repository, workflow_id, family, day) repository, workflow_id, workflow_name, family, day, tests,
+    run_id, created_at, preference, change
+  FROM ran
+  WHERE tests > 0
+  ORDER BY repository, workflow_id, family, day, preference, created_at DESC, run_id DESC
+), placed AS (
+  -- Each count, with where its job counts best: on main, if it ever passed there. And the same of its workflow.
+  SELECT *, min(preference) OVER job AS best, min(change) OVER job = max(change) OVER job AS of_one_change,
+    min(preference) OVER workflow AS workflow_best, min(day) OVER workflow AS workflow_day
+  FROM counts
+  WINDOW job AS (PARTITION BY repository, workflow_id, family), workflow AS (PARTITION BY repository, workflow_id)
+), jobs AS (
+  SELECT repository, workflow_id, family, best, workflow_day, min(day) AS first_day,
+    min(created_at) AS first_at, (array_agg(run_id ORDER BY created_at, run_id))[1] AS first_run,
+    (array_agg(tests ORDER BY created_at, run_id))[1] AS first_tests,
+    max(created_at) AS last_at, (array_agg(run_id ORDER BY created_at DESC, run_id DESC))[1] AS last_run,
+    (array_agg(tests ORDER BY created_at DESC, run_id DESC))[1] AS last_tests
+  FROM placed
+  WHERE preference = best
+  GROUP BY repository, workflow_id, family, best, workflow_day
+), renames AS (
+  -- A job, and the new ones that came once it was gone.
+  SELECT old.repository, old.workflow_id, old.family AS old_family, new.family AS new_family, new.first_day,
+    sum(new.first_tests) OVER (PARTITION BY old.repository, old.workflow_id, old.family) * 2 >= old.last_tests AS replaced
+  FROM jobs AS old
+  JOIN jobs AS new ON new.repository = old.repository AND new.workflow_id = old.workflow_id
+    AND new.best = old.best AND new.first_at > old.last_at
+  WHERE new.first_day > new.workflow_day
+    AND NOT EXISTS (SELECT 1 FROM ci_jobs AS j WHERE j.run_id = new.first_run AND j.family = old.family)
+    AND NOT EXISTS (SELECT 1 FROM ci_jobs AS j WHERE j.run_id = old.last_run AND j.family = new.family)
+), dated AS (
+  -- The day a rename ended or began a job goes to each of its counts by a window: a join of the two is slow, because the
+  -- planner cannot know how few renames there are.
+  SELECT *, min(ends) OVER job AS ended, min(begins) OVER job AS began
+  FROM (
+    SELECT repository, workflow_id, workflow_name, family, day, tests, run_id,
+      best = 3 AND workflow_best < 3 AND of_one_change AS unmerged, NULL::date AS ends, NULL::date AS begins
+    FROM placed
+    UNION ALL
+    SELECT repository, workflow_id, NULL, old_family, NULL, NULL, NULL, false, first_day, NULL FROM renames WHERE replaced
+    UNION ALL
+    SELECT repository, workflow_id, NULL, new_family, NULL, NULL, NULL, false, NULL, first_day FROM renames WHERE replaced
+  ) AS c
+  WINDOW job AS (PARTITION BY repository, workflow_id, family)
+), kept AS (
+  SELECT repository, workflow_id, workflow_name, family, day, tests, run_id, ended
+  FROM dated
+  WHERE day IS NOT NULL AND NOT unmerged AND (ended IS NULL OR day < ended) AND (began IS NULL OR day >= began)
+), spans AS (
+  SELECT c.repository, c.day, c.tests, c.run_id, c.ended,
+    CASE
+      WHEN min(c.workflow_id) OVER same_name = max(c.workflow_id) OVER same_name THEN c.family
+      ELSE format('%s / %s', COALESCE(w.name, c.workflow_name), c.family)
+    END AS tier,
+    lead(c.day) OVER (PARTITION BY c.repository, c.workflow_id, c.family ORDER BY c.day) AS next_day,
+    max(c.day) OVER (PARTITION BY c.repository) AS last_day
+  FROM kept AS c
+  LEFT JOIN ci_workflows AS w ON w.repository = c.repository AND w.workflow_id = c.workflow_id
+  WINDOW same_name AS (PARTITION BY c.repository, c.family)
+)
+SELECT s.repository, held.day::date AS day, s.tier, s.tests::bigint AS tests, held.day::date = s.day AS counted, s.run_id
+FROM spans AS s
+CROSS JOIN LATERAL generate_series(
+  s.day,
+  LEAST(s.ended - 1, COALESCE(s.next_day - 1, CASE WHEN s.last_day - s.day <= 3 THEN s.last_day ELSE s.day END)),
+  interval '1 day'
+) AS held (day);
+
 -- The two periods a tile compares: the range's last 3 days, and what comes before them. A range under 6 days is split in
 -- half.
 CREATE FUNCTION ci_periods(in_from timestamptz, in_to timestamptz)
@@ -446,6 +606,7 @@ $$;
 --                        or CI makes more runs than CI_MAX_CALLS lets a pass read
 --   stuck_runs           a run not finished a day after it was created
 --   stale_github_status  a run GitHub calls unfinished though every job of it has finished
+--   logs_refused         GitHub refuses the token the jobs' logs, so no test is named or counted
 --   collector_failure    the collector's last pass failed, with why
 CREATE VIEW ci_data_quality AS
 SELECT 'run_count_differs' AS check_name, c.repository, c.day::text AS subject,
@@ -496,6 +657,10 @@ SELECT 'stale_github_status', r.repository, r.run_id::text, 1,
   format('GitHub says %s; its jobs say %s', r.status, r.outcome)
 FROM ci_runs AS r
 WHERE r.github_status_stale
+UNION ALL
+SELECT 'logs_refused', refused.repository, 'the logs', 1, refused.value
+FROM ci_state AS refused
+WHERE refused.key = 'logs_refused'
 UNION ALL
 SELECT 'collector_failure', failed.repository, 'the last pass', 1, failed.value
 FROM ci_state AS failed

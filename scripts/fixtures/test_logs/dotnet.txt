@@ -1,0 +1,22 @@
+  Determining projects to restore...
+  Restored /home/runner/work/calc/calc/calc.csproj (in 20.97 sec).
+  calc -> /home/runner/work/calc/calc/bin/Debug/net8.0/calc.dll
+Test run for /home/runner/work/calc/calc/bin/Debug/net8.0/calc.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.2 (arm64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.07]     Calc.CalcTests.Later [SKIP]
+[xUnit.net 00:00:00.07]     Calc.CalcTests.RoundsUp [FAIL]
+  Skipped Calc.CalcTests.Later [1 ms]
+  Failed Calc.CalcTests.RoundsUp [1 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 4
+Actual:   3
+  Stack Trace:
+     at Calc.CalcTests.RoundsUp() in /home/runner/work/calc/calc/CalcTests.cs:line 1
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Failed!  - Failed:     1, Passed:     1, Skipped:     1, Total:     3, Duration: 6 ms - calc.dll (net8.0)

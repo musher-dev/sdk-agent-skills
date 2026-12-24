@@ -1,0 +1,16 @@
+Running ExUnit with seed: 266203, max_cases: 24
+
+*.
+
+  1) test divide rounds up (CalcTest)
+     test/calc_test.exs:5
+     Assertion with == failed
+     code:  assert div(7, 2) == 4
+     left:  3
+     right: 4
+     stacktrace:
+       test/calc_test.exs:5: (test)
+
+
+Finished in 0.04 seconds (0.04s on load, 0.00s async, 0.00s sync)
+3 tests, 1 failure, 1 skipped

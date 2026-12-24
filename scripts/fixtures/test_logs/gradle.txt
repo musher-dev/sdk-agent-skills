@@ -1,0 +1,29 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :compileJava NO-SOURCE
+> Task :processResources NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :test FAILED
+
+CalcTest > raises() FAILED
+    java.lang.IllegalStateException at CalcTest.java:2
+
+
+4 tests completed, 2 failed, 1 skipped
+CalcTest > roundsUp() FAILED
+    org.opentest4j.AssertionFailedError at CalcTest.java:2
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///home/runner/work/calc/calc/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 6s
+2 actionable tasks: 2 executed

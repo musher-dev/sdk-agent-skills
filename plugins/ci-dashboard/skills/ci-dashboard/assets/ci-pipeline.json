@@ -3662,6 +3662,324 @@
       ]
     },
     {
+      "id": 39,
+      "type": "row",
+      "title": "Tests: which fail most, and how many run",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 39
+      },
+      "collapsed": true,
+      "pluginVersion": "13.4.1",
+      "panels": [
+        {
+          "id": 45,
+          "type": "table",
+          "title": "Tests that fail most",
+          "description": "Tests that failed jobs' logs name, in the chosen stages: how often each failed, in how many runs, how often its job then passed on a re-run, and its latest message. One that passed on a re-run is flaky. Click a test to open its latest failed job. A job that named more than 10 failed tests broke as a whole, so its tests are not counted as passing on a re-run. Shows the top 10. The logs are read for what the common test tools print; a job that failed at another step names none.",
+          "gridPos": {
+            "h": 11,
+            "w": 24,
+            "x": 0,
+            "y": 40
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT coalesce(f.test, '(the whole file)') AS \"Test\", f.holder AS \"File\",\n  f.family AS \"Job\", count(*) AS \"Failures\", count(DISTINCT f.run_id) AS \"Runs\",\n  count(*) FILTER (WHERE f.passed_on_retry) AS \"Passed on re-run\", max(f.completed_at) AS \"Last failed\",\n  (array_agg(f.message ORDER BY f.completed_at DESC))[1] AS \"Last message\",\n  (array_agg(f.html_url ORDER BY f.completed_at DESC))[1] AS html_url\nFROM ci_test_failure_facts AS f\nWHERE f.repository = '$repository'\n  AND f.stage = ANY(ARRAY[$stage]::text[])\n  AND coalesce(f.change_type, '(none)') = ANY(ARRAY[$change_type]::text[])\n  AND $__timeFilter(f.completed_at)\nGROUP BY f.test_id, f.holder, f.test, f.family\nORDER BY 5 DESC, 4 DESC, 7 DESC\nLIMIT 10"
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "lg",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false,
+                "filterable": false
+              },
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "No failed job named a test"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Test"
+                },
+                "properties": [
+                  {
+                    "id": "custom.wrapText",
+                    "value": true
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "auto",
+                      "wrapText": true
+                    }
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open the latest failed job",
+                        "url": "${__data.fields.html_url}",
+                        "targetBlank": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.minWidth",
+                    "value": 300
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "File"
+                },
+                "properties": [
+                  {
+                    "id": "custom.wrapText",
+                    "value": true
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "auto",
+                      "wrapText": true
+                    }
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 260
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Job"
+                },
+                "properties": [
+                  {
+                    "id": "custom.wrapText",
+                    "value": true
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "auto",
+                      "wrapText": true
+                    }
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 140
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Failures"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Runs"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 60
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Passed on re-run"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 145
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last failed"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "dateTimeAsIso"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 160
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last message"
+                },
+                "properties": [
+                  {
+                    "id": "custom.wrapText",
+                    "value": true
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "auto",
+                      "wrapText": true
+                    }
+                  },
+                  {
+                    "id": "custom.minWidth",
+                    "value": 280
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "html_url"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hidden",
+                    "value": true
+                  }
+                ]
+              }
+            ]
+          },
+          "pluginVersion": "13.4.1"
+        },
+        {
+          "id": 41,
+          "type": "timeseries",
+          "title": "Tests per job, per day",
+          "description": "How many tests ran each day, stacked. A job's count, all its shards together, is what its log says ran, in the day's newest run in which it passed: on the default branch, else in the merge queue, else on a pull request. A test that two jobs run counts in both. A day on which a job did not run keeps the count of the day before. Today's count comes tomorrow.",
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 51
+          },
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "format": "time_series",
+              "rawQuery": true,
+              "rawSql": "SELECT c.day::timestamp AS \"time\", c.tier AS metric, c.tests AS value\nFROM ci_test_counts AS c\nWHERE c.repository = '$repository'\n  AND c.day BETWEEN $__timeFrom()::date AND $__timeTo()::date\nORDER BY 1"
+            }
+          ],
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom",
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 35,
+                "showPoints": "always",
+                "pointSize": 5,
+                "spanNulls": true,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "barAlignment": 0,
+                "gradientMode": "none",
+                "axisSoftMin": 0
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "decimals": 0,
+              "noValue": "No job's log says how many tests ran"
+            },
+            "overrides": []
+          },
+          "pluginVersion": "13.4.1"
+        }
+      ]
+    },
+    {
       "id": 17,
       "type": "row",
       "title": "Every workflow, and every kind of change",
@@ -3669,7 +3987,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 39
+        "y": 40
       },
       "collapsed": true,
       "pluginVersion": "13.4.1",
@@ -3682,7 +4000,7 @@
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 40
+            "y": 41
           },
           "datasource": {
             "type": "grafana-postgresql-datasource",
@@ -3913,7 +4231,7 @@
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 51
+            "y": 52
           },
           "datasource": {
             "type": "grafana-postgresql-datasource",
@@ -4071,7 +4389,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 41
       },
       "collapsed": true,
       "pluginVersion": "13.4.1",
@@ -4084,7 +4402,7 @@
             "h": 4,
             "w": 24,
             "x": 0,
-            "y": 41
+            "y": 42
           },
           "datasource": {
             "type": "grafana-postgresql-datasource",
@@ -4178,7 +4496,7 @@
             "h": 9,
             "w": 12,
             "x": 0,
-            "y": 45
+            "y": 46
           },
           "datasource": {
             "type": "grafana-postgresql-datasource",
@@ -4194,7 +4512,7 @@
               "editorMode": "code",
               "format": "table",
               "rawQuery": true,
-              "rawSql": "SELECT CASE q.check_name WHEN 'collector_failure' THEN 'Last pass failed'\n    WHEN 'run_count_differs' THEN 'Days GitHub counts differently'\n    WHEN 'runs_without_jobs' THEN 'Runs that cannot be read'\n    WHEN 'missing_run_numbers' THEN 'Missing run numbers'\n    WHEN 'stuck_runs' THEN 'Stuck runs'\n    WHEN 'stale_github_status' THEN 'Runs GitHub calls unfinished'\n    WHEN 'runs_to_read' THEN 'Runs still to read'\n    ELSE q.check_name END AS \"Check\",\n  q.subject AS \"Subject\", q.problems AS \"Problems\", q.detail AS \"Detail\"\nFROM ci_data_quality AS q\nWHERE q.repository = '$repository'\nORDER BY 1, 2\nLIMIT 500"
+              "rawSql": "SELECT CASE q.check_name WHEN 'collector_failure' THEN 'Last pass failed'\n    WHEN 'run_count_differs' THEN 'Days GitHub counts differently'\n    WHEN 'runs_without_jobs' THEN 'Runs that cannot be read'\n    WHEN 'missing_run_numbers' THEN 'Missing run numbers'\n    WHEN 'stuck_runs' THEN 'Stuck runs'\n    WHEN 'stale_github_status' THEN 'Runs GitHub calls unfinished'\n    WHEN 'runs_to_read' THEN 'Runs still to read'\n    WHEN 'logs_refused' THEN 'Logs GitHub refuses'\n    ELSE q.check_name END AS \"Check\",\n  q.subject AS \"Subject\", q.problems AS \"Problems\", q.detail AS \"Detail\"\nFROM ci_data_quality AS q\nWHERE q.repository = '$repository'\nORDER BY 1, 2\nLIMIT 500"
             }
           ],
           "options": {
@@ -4301,7 +4619,7 @@
             "h": 9,
             "w": 12,
             "x": 12,
-            "y": 45
+            "y": 46
           },
           "datasource": {
             "type": "grafana-postgresql-datasource",

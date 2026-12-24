@@ -1,0 +1,20 @@
+bun test v1.3.14 (0d9b296a)
+
+calc.test.ts:
+1 | import { describe, expect, it, test } from "bun:test";
+2 | test("adds", () => { expect(1 + 1).toBe(2); });
+3 | describe("divide", () => { it("rounds up", () => { expect(Math.floor(7 / 2)).toBe(4); }); it.skip("later", () => {}); });
+                                                                                 ^
+error: expect(received).toBe(expected)
+
+Expected: 4
+Received: 3
+
+      at <anonymous> (/home/runner/work/calc/calc/calc.test.ts:3:78)
+(fail) divide > rounds up [0.30ms]
+
+ 1 pass
+ 1 skip
+ 1 fail
+ 2 expect() calls
+Ran 3 tests across 1 file. [46.00ms]

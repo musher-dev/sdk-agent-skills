@@ -1,0 +1,58 @@
+Loaded suite -e
+Started
+O
+===============================================================================
+Omission: later [test_later(Part1Test)]
+/home/runner/work/calc/calc/tu/part1_test.rb:4:in `test_later'
+===============================================================================
+P
+===============================================================================
+Pending: test_pending(Part1Test): not yet
+/home/runner/work/calc/calc/tu/part1_test.rb:5:in `test_pending'
+     2: class Part1Test < Test::Unit::TestCase
+     3:   def test_adds; assert_equal(2, 1 + 1); end
+     4:   def test_later; omit("later"); end
+  => 5:   def test_pending; pend("not yet") if 1 == 1; assert true; end
+     6:   def test_raises; raise "no such number" if ENV["BAD"] && 1 == 2; end
+     7:   def test_rounds_up; assert_equal(ENV["BAD"] && 1 == 3 ? 4 : 3, 7 / 2); end
+     8: end
+===============================================================================
+O
+===============================================================================
+Omission: later [test_later(Part2Test)]
+/home/runner/work/calc/calc/tu/part2_test.rb:4:in `test_later'
+===============================================================================
+E
+===============================================================================
+Error: test_raises(Part2Test): RuntimeError: no such number
+/home/runner/work/calc/calc/tu/part2_test.rb:6:in `test_raises'
+     3:   def test_adds; assert_equal(2, 1 + 1); end
+     4:   def test_later; omit("later"); end
+     5:   def test_pending; pend("not yet") if 2 == 1; assert true; end
+  => 6:   def test_raises; raise "no such number" if ENV["BAD"] && 2 == 2; end
+     7:   def test_rounds_up; assert_equal(ENV["BAD"] && 2 == 3 ? 4 : 3, 7 / 2); end
+     8: end
+===============================================================================
+O
+===============================================================================
+Omission: later [test_later(Part3Test)]
+/home/runner/work/calc/calc/tu/part3_test.rb:4:in `test_later'
+===============================================================================
+F
+===============================================================================
+Failure: test_rounds_up(Part3Test)
+/home/runner/work/calc/calc/tu/part3_test.rb:7:in `test_rounds_up'
+     4:   def test_later; omit("later"); end
+     5:   def test_pending; pend("not yet") if 3 == 1; assert true; end
+     6:   def test_raises; raise "no such number" if ENV["BAD"] && 3 == 2; end
+  => 7:   def test_rounds_up; assert_equal(ENV["BAD"] && 3 == 3 ? 4 : 3, 7 / 2); end
+     8: end
+<4> expected but was
+<3>
+===============================================================================
+Finished in 0.004946 seconds.
+-------------------------------------------------------------------------------
+15 tests, 8 assertions, 1 failures, 1 errors, 1 pendings, 3 omissions, 0 notifications
+75% passed
+-------------------------------------------------------------------------------
+3032.75 tests/s, 1617.47 assertions/s

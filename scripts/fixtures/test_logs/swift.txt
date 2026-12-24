@@ -1,0 +1,30 @@
+Build complete! (5.43s)
+Test Suite 'All tests' started at 2026-12-24 12:41:30.424
+Test Suite 'debug.xctest' started at 2026-12-24 12:41:30.427
+Test Suite 'OldTests' started at 2026-12-24 12:41:30.427
+Test Case 'OldTests.testAdds' started at 2026-12-24 12:41:30.427
+Test Case 'OldTests.testAdds' passed (0.0 seconds)
+Test Case 'OldTests.testLater' started at 2026-12-24 12:41:30.427
+/home/runner/work/calc/calc/Tests/CalcTests/OldTests.swift:6: OldTests.testLater : Test skipped - later
+Test Case 'OldTests.testLater' skipped (0.0 seconds)
+Test Case 'OldTests.testRoundsUp' started at 2026-12-24 12:41:30.427
+/home/runner/work/calc/calc/Tests/CalcTests/OldTests.swift:5: error: OldTests.testRoundsUp : XCTAssertEqual failed: ("3") is not equal to ("4") -
+Test Case 'OldTests.testRoundsUp' failed (0.0 seconds)
+Test Suite 'OldTests' failed at 2026-12-24 12:41:30.427
+	 Executed 3 tests, with 1 test skipped and 1 failure (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'debug.xctest' failed at 2026-12-24 12:41:30.427
+	 Executed 3 tests, with 1 test skipped and 1 failure (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'All tests' failed at 2026-12-24 12:41:30.427
+	 Executed 3 tests, with 1 test skipped and 1 failure (0 unexpected) in 0.001 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 6.2.4 (5ee435b15ad40ec)
+↳ Target Platform: aarch64-unknown-linux-gnu
+➜ Test later() skipped: "later"
+◇ Test adds() started.
+◇ Suite Divide started.
+◇ Test "rounds up" started.
+✔ Test adds() passed after 0.001 seconds.
+✘ Test "rounds up" recorded an issue at CalcTests.swift:4:55: Expectation failed: (half(7) → 3) == 4
+✘ Test "rounds up" failed after 0.001 seconds with 1 issue.
+✘ Suite Divide failed after 0.001 seconds with 1 issue.
+✘ Test run with 3 tests in 1 suite failed after 0.001 seconds with 1 issue.

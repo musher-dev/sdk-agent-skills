@@ -1,0 +1,16 @@
+Run options: --seed 30461
+
+# Running:
+
+.FS
+
+Finished in 0.001148s, 2613.8100 runs/s, 1742.5400 assertions/s.
+
+  1) Failure:
+CalcTest#test_rounds_up [calc_test.rb:4]:
+Expected: 4
+  Actual: 3
+
+3 runs, 2 assertions, 1 failures, 0 errors, 1 skips
+
+You have skipped tests. Run with --verbose for details.

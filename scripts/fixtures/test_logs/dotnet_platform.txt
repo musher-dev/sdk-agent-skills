@@ -1,0 +1,23 @@
+Running tests from /home/runner/work/calc/calc/bin/Debug/net10.0/calc.dll (net10.0|arm64)
+failed Calc.CalcTests.RoundsUp (8ms)
+  Assert.Equal() Failure: Values differ
+Expected: 4
+Actual:   3
+  from /home/runner/work/calc/calc/bin/Debug/net10.0/calc.dll (net10.0|arm64)
+  Assert.Equal() Failure: Values differ
+  Expected: 4
+  Actual:   3
+    at Calc.CalcTests.RoundsUp() in /home/runner/work/calc/calc/CalcTests.cs:1
+skipped Calc.CalcTests.Later
+  later
+  from /home/runner/work/calc/calc/bin/Debug/net10.0/calc.dll (net10.0|arm64)
+/home/runner/work/calc/calc/bin/Debug/net10.0/calc.dll (net10.0|arm64) failed with 1 error(s) (153ms)
+Exit code: 2
+
+Test run summary: Failed!
+  total: 3
+  failed: 1
+  succeeded: 1
+  skipped: 1
+  duration: 236ms
+Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exitcodes)

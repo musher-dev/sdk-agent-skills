@@ -1,0 +1,17 @@
+calc.tftest.hcl... fail
+  run "adds"... pass
+  run "rounds_up"... fail
+
+Error: Test assertion failed
+
+  on calc.tftest.hcl line 11, in run "rounds_up":
+  11:     condition     = output.half == 4
+    ├────────────────
+    │ output.half is 3
+    ├────────────────
+    │ Diff:
+    │     3 -> 4
+
+It must round up.
+
+Failure! 1 passed, 1 failed.

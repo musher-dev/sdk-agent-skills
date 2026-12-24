@@ -1,0 +1,51 @@
+2 processes for 4 specs, ~ 2 specs per process
+.*..*F
+
+Pending: (Failures listed here are expected and do not affect your suite's status)
+
+  1) Part 1 waits
+     # later
+     # ./spec/part1_spec.rb:5
+
+  2) Part 3 waits
+     # later
+     # ./spec/part3_spec.rb:5
+.*..*.
+
+Pending: (Failures listed here are expected and do not affect your suite's status)
+
+  1) Part 2 waits
+     # later
+     # ./spec/part2_spec.rb:5
+
+  2) Part 4 waits
+     # later
+     # ./spec/part4_spec.rb:5
+
+Finished in 0.00196 seconds (files took 0.05155 seconds to load)
+6 examples, 0 failures, 2 pending
+
+
+Failures:
+
+  1) Part 3 rounds up
+     Failure/Error: expect(7 / 2).to eq(ENV["BAD"] && 3 == 3 ? 4 : 3)
+
+       expected: 4
+            got: 3
+
+       (compared using ==)
+     # ./spec/part3_spec.rb:9:in `block (2 levels) in <top (required)>'
+
+Finished in 0.00503 seconds (files took 0.05065 seconds to load)
+6 examples, 1 failure, 2 pending
+
+Failed examples:
+
+rspec ./spec/part3_spec.rb:8 # Part 3 rounds up
+
+Tests Failed
+
+12 examples, 1 failure, 4 pendings
+
+Took 0 seconds

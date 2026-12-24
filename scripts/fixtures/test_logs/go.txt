@@ -1,0 +1,6 @@
+--- FAIL: TestDivide (0.00s)
+    --- FAIL: TestDivide/rounds_up (0.00s)
+        calc_test.go:5: got 3, want 4
+FAIL
+FAIL	example.com/calc	0.002s
+FAIL

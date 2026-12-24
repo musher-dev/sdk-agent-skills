@@ -1,7 +1,7 @@
 # The collector
 
-`scripts/ci_collector.py` copies workflow runs, jobs, steps and pull requests from GitHub's API into PostgreSQL. It only
-reads from GitHub, writes to one database, and sends nothing anywhere else.
+`scripts/ci_collector.py` copies workflow runs, jobs, steps and pull requests from GitHub's API into PostgreSQL, and
+what jobs' logs say of their tests. It only reads from GitHub, writes to one database, and sends nothing anywhere else.
 
 A copy is worth having because GitHub does not keep history for good:
 [workflow runs, logs and artifacts are kept 90 days by default](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization).
@@ -11,6 +11,7 @@ The collector keeps runs and jobs for good, and steps for `CI_KEEP_STEPS_DAYS`.
 
 - [The token](#the-token)
 - [Settings](#settings)
+- [Tests from the logs](#tests-from-the-logs)
 - [The first copy](#the-first-copy)
 - [Another owner's repositories](#another-owners-repositories)
 - [Where it can run](#where-it-can-run)
@@ -34,6 +35,8 @@ The user makes it on GitHub, under **Settings > Developer settings > Personal ac
   repositories.
 - GitHub lists what each permission opens in
   [Permissions required for fine-grained personal access tokens](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens).
+- The logs of jobs need no more than that:
+  [GitHub lets a token with "Actions: read" download them](https://docs.github.com/en/rest/actions/workflow-jobs#download-job-logs-for-a-workflow-run).
 - The user types it into the deploy form, the secret store or the `.env` file. It never goes into the chat, a commit, a
   workflow file or an image.
 - `GITHUB_TOKEN_FILE` and `DATABASE_URL_FILE` read a value from a mounted file instead.
@@ -57,6 +60,7 @@ All come from the environment. Only the first three are required.
 | `CI_RELEASE_COMMIT_PATTERN` | `chore: release`, `Version Packages` | The same, by title |
 | `CI_SHARD_PATTERN` | `test (2, 4)`, `test 2 of 4`, `test 2/4` | How a job's name says it is one shard. A regular expression with the named groups `family`, `shard` and `shards` |
 | `CI_KEEP_STEPS_DAYS` | 120 | Days to keep steps, by far the largest table |
+| `CI_LOG_DAYS` | 30 | How many days back to read jobs' logs for their tests. `0` reads none |
 | `CI_MAX_CALLS` | 400 | Calls to GitHub one pass over one repository may make |
 | `CI_RATE_FLOOR` | 1500 | Calls to leave the token's other users each hour |
 | `GITHUB_API_URL` | github.com's | For GitHub Enterprise Server, `https://HOST/api/v3` |
@@ -65,11 +69,54 @@ All come from the environment. Only the first three are required.
 bars where it should show one. Compare the pattern with the job names from
 `gh run view <id> --json jobs --jq '.jobs[].name'`.
 
+## Tests from the logs
+
+Every test tool ends by naming the tests that failed and how many ran, and GitHub keeps the log. The collector reads
+that, so no workflow has to change and no test tool needs a plugin. It reads the log of each failed job, and of each job
+one passed run a day for how many tests ran: on the default branch, else in the merge queue, else on a pull request.
+
+| Stack | Read |
+| --- | --- |
+| Python | pytest, unittest |
+| JavaScript and TypeScript | Vitest, Jest, Playwright, Mocha, Cypress, `node --test`, Bun, Deno |
+| Go | `go test`, gotestsum |
+| Rust | `cargo test`, cargo-nextest |
+| Java and Kotlin | Maven Surefire, Gradle |
+| .NET | `dotnet test` |
+| Ruby | RSpec, Minitest, test-unit; also when parallel_tests or test-queue splits them |
+| PHP | PHPUnit, Pest |
+| Elixir | ExUnit |
+| Swift | `swift test`: XCTest, Swift Testing |
+| Shell, and anything that prints [TAP](https://testanything.org/tap-version-14-specification.html) | Bats and others |
+| Policy | `terraform test`, `tofu test`, `opa test` |
+
+Several tools in one job add up, and a job's shards count together. Two tools say how many tests ran only when asked:
+
+- **Go:** for a package that passes,
+  [`go test ./...` prints one line and no count](https://pkg.go.dev/cmd/go#hdr-Test_packages). `go test -v` or gotestsum
+  names each test.
+- **Gradle** logs
+  [only the tests that failed](https://docs.gradle.org/current/userguide/java_testing.html). With
+  `testLogging { events("passed", "skipped", "failed") }` in the build file it names each one.
+
+Suggest that change, and don't make it unasked: it makes the logs longer. A tool that is not in the table needs a reader
+of its own in `test_logs.py`: a function that takes the log's lines, added to `READERS`. Write it from a real log, one
+that passed and one that failed.
+
+- **What is stored:** the names of failed tests with the first 300 characters of their message, and each job's counts.
+  The log itself is not. A message can quote what a test printed, so whoever may read the pages reads that too. Set
+  `CI_LOG_DAYS` to `0` if that is not wanted: the Tests row then stays empty.
+- **Only the last 2 MiB of a log are read**, where the tools print their summaries.
+- **A job whose logs name no total on three days** is taken to run no tests, and asked again a week later.
+
 ## The first copy
 
-Each finished run needs at least one call to read its jobs, and GitHub took 0.4 to 2 seconds to answer it when this was
-written. The collector copied about 1,000 to 2,000 runs an hour then, all repositories together, newest runs first: the
-last days are right early, and the trends fill in backwards.
+Each finished run needs at least one call to read its jobs, each failed job one more for its log, and each job one more
+for each day. The token's hour sets the pace: 5,000 calls less `CI_RATE_FLOOR`.
+
+The collector reads what is new in every repository first. Then it goes back in turns, one batch from each: the last
+day of all of them, their last two days, four, and so on. So the last days are right early, in every repository, and
+the trends fill in backwards together.
 
 - Count the runs before promising a time: `gh api "repos/OWNER/NAME/actions/runs?created=>=2026-01-31" --jq .total_count`.
   An answer of exactly 2,500 means at least that many: count a shorter range and multiply.
@@ -78,7 +125,8 @@ last days are right early, and the trends fill in backwards.
 - "Runs still to read", under Data quality, counts down to 0.
 
 A repository added later is copied from `CI_SINCE` too, beside the others. They share the token's calls, so its first
-copy slows theirs down a little. The log names a repository that the token cannot read, and the others go on.
+copy slows what is left of theirs, and never holds up their new runs. The log names a repository that the token cannot
+read, and the others go on.
 
 ## Another owner's repositories
 
@@ -112,8 +160,9 @@ open a database to the internet for it.
 
 ## The image
 
-1. Copy `ci_collector.py`, `schema.sql` and both files `assets/docker/Dockerfile*` to `.github/ci-dashboard/`, and
-   `assets/build-collector.yml` to `.github/workflows/`. Set its branch to the repository's default one.
+1. Copy `ci_collector.py`, `test_logs.py`, `schema.sql` and both files `assets/docker/Dockerfile*` to
+   `.github/ci-dashboard/`, and `assets/build-collector.yml` to `.github/workflows/`. Set its branch to the repository's
+   default one.
 2. After the merge the workflow builds `ghcr.io/OWNER/NAME/ci-collector:<commit>` with the workflow's own token, and
    writes the name in its summary. Deploy that name: a commit as the tag says which code holds the token.
 3. [A new package on ghcr.io is private](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
@@ -148,11 +197,16 @@ when `schema.sql` changes, so a view of the team's own needs another name.
 
 ## What it does in one pass
 
-1. Lists the workflows, the runs of the last day and the pull requests updated since the last pass.
-2. Reads the jobs and steps of each finished run that is new or changed, newest first.
+First, for every repository, it lists the workflows, the runs of the last day and the pull requests updated since the
+last pass. Then, for the last day of every repository, then their last 2 days, 4, 7, 14 and 30, and then the rest:
+
+1. Reads the jobs and steps of each finished run that is new or changed, newest first.
+2. Reads the logs of the jobs that failed, and one passed run's of each job for each finished day.
 3. Once a day, lists the last 35 days again, because
    [a run can be re-run for 30 days](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs),
    and writes down GitHub's own count of runs for each day.
-4. With nothing else to do, goes back one more day, down to `CI_SINCE`.
+4. Goes back one more day, down to `CI_SINCE`.
 
-Each pass stops at its call limit or after four minutes, and the next carries on. Every write can be repeated.
+A repository's part of a pass ends at its call limit, and the whole pass four minutes after its listings. The next
+carries on, seconds later while something is left to read. A repository that fails is named in the log and holds up no
+other. Every write can be repeated.
