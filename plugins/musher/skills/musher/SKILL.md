@@ -23,7 +23,7 @@ compatibility: >-
   0.5.0 or later, Docker or BuildKit, and a container registry to push to.
 metadata:
   author: musher-dev
-  version: "0.4.4" # x-release-please-version
+  version: "0.4.5" # x-release-please-version
   homepage: https://docs.musher.dev/
 ---
 
