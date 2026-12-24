@@ -31,20 +31,32 @@ Retrying a write with the **same** `Idempotency-Key` within 24 hours returns the
 
 ## CLI exit codes
 
+With `--json`, musher CLI 0.6.0 or later writes a failure to stderr as one object. Its `code` and `exitCode` are
+stable, and `hint` names the next command to run:
+
+```json
+{"error": {"code": "ERR-NOT-FOUND", "exitCode": 14, "message": "…", "hint": "…"}}
+```
+
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
+| 1 | Any other failure |
 | 2 | Authentication |
 | 3 | Network |
 | 4 | Configuration |
-| 5 | Timed out waiting |
+| 5 | Timed out |
+| 6 | A program the command ran failed |
 | 8 | The deployment reached `FAILED` |
 | 9 | Permission (`403`) |
 | 10 | Conflict (`409`) |
 | 11 | Invalid request or spec (`400` / `422`) |
 | 12 | The plan does not include this (entitlement) |
 | 13 | Rate limited |
-| 64 | Bad command-line usage |
+| 14 | Not found, or not visible to this credential. Before 0.6.0 this was 1 or 4 |
+| 15 | The change needs a confirmation. Ask the user, then pass `--yes` |
+| 64 | Bad command-line usage, or a command that was renamed: `hint` names the new one |
+| 130 | Interrupted |
 
 ## A deployment that won't come up
 

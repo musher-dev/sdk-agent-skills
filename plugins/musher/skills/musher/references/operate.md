@@ -17,7 +17,9 @@ The deployment id is `metadata.id` in any deployment response. To look one up by
 - **Per node:** `GET /v1/deployments/{id}/replicas` gives each node's rollout stage and each replica's placement.
   `GET /v1/deployments/{id}/activity` is the timeline, newest first.
 - **CLI:** `musher status <name> --json`. Add `--conditions` or `--replicas` for more detail, and `--watch` to follow it.
-- **List:** `GET /v1/organizations/{org}/deployments`, or `musher list --json`.
+- **List:** `GET /v1/organizations/{org}/deployments`, or `musher deployment list --json`. The CLI's answer is an
+  object: the deployments are in `data`, and `meta.hasMore` says whether there are more. `--all` reads every page.
+  This needs musher CLI 0.6.0 or later. Before that the command was `musher list`, and its answer was a bare array.
 
 ## URLs
 
