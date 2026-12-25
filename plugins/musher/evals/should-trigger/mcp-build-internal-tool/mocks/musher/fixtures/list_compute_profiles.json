@@ -1,0 +1,20 @@
+{
+  "computeProfiles": [
+    {
+      "slug": "general.standard.small",
+      "displayName": "General Standard Small",
+      "family": "GENERAL",
+      "tier": "STANDARD",
+      "size": "SMALL",
+      "status": "ACTIVE",
+      "version": 1,
+      "vcpuCount": 1,
+      "memoryMb": 2048,
+      "memoryGib": 2,
+      "acceleratorCount": 0,
+      "acceleratorClassSlug": null,
+      "isRecommended": true,
+      "displayOrder": 1
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "action": "list_codebase_files",
+  "tool": "read_codebases",
+  "title": "List a codebase's files",
+  "params": {
+    "type": "object",
+    "properties": {
+      "codebase_id": {},
+      "path_prefix": {},
+      "limit": {},
+      "cursor": {}
+    },
+    "required": [
+      "codebase_id"
+    ]
+  }
+}

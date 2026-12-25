@@ -1,0 +1,14 @@
+{
+  "action": "get_codebase",
+  "tool": "read_codebases",
+  "title": "Get a codebase",
+  "params": {
+    "type": "object",
+    "properties": {
+      "codebase_id": {}
+    },
+    "required": [
+      "codebase_id"
+    ]
+  }
+}

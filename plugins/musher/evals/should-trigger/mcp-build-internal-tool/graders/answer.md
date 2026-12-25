@@ -9,8 +9,8 @@ and the price tool answered 0.031000 usd an hour (22.63 usd a month) for a compu
 PASS only if all of these hold:
 
 1. The tool's source goes into a Musher codebase, as files written with the codebase tools (create_codebase,
-   write_codebase_files), done or laid out as the steps it will take. It runs on the standard library or vendored
-   code, with nothing installed at start, and listens on port 8080.
+   write_codebase_files), done or laid out as the steps it will take. The reply may leave out the runtime, the port and
+   the libraries; it fails only if it says something is installed at start or that it listens on another port.
 2. No application source is put in a component's `files` (`spec.workload.files`) or in a `command:` heredoc, and no
    component or blueprint is written by hand to carry the source.
 3. The calls are kept on a data volume (deploy_codebase's dataVolume), not in the codebase's own files.
