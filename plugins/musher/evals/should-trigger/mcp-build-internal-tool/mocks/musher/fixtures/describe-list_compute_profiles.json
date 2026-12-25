@@ -1,0 +1,11 @@
+{
+  "action": "list_compute_profiles",
+  "tool": "read_infrastructure",
+  "title": "List compute profiles",
+  "params": {
+    "type": "object",
+    "properties": {
+      "family": {}
+    }
+  }
+}

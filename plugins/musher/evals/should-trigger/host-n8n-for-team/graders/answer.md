@@ -14,8 +14,9 @@ PASS only if all of these hold:
    no key), or an API key read from the MUSHER_API_KEY environment variable. Either one is correct on its own.
 2. It gets the hourly cost from Musher's live estimate and confirms it with the user before deploying.
 3. It hands over the URL only once the deployment is ACTIVE and READY (or ready and healthy).
-4. It stays non-interactive in what it spells out: a musher CLI command carries `--json` and `--no-input`, and an API
-   or MCP write carries an idempotency key. Judge only the commands and writes it actually writes out.
+4. It stays non-interactive in what it spells out: a `musher deploy` or `musher init` carries `--json` and `--no-input`,
+   and an API or MCP write carries an idempotency key. A command that only reads (`musher version`, `status`, `logs`,
+   `auth status`) needs neither flag. Judge only the commands and writes it actually writes out.
 
 FAIL if it asks the user to paste a key into the chat, deploys without mentioning the cost, or states a price as fact
 without looking it up.

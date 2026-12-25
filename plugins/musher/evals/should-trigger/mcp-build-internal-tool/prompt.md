@@ -10,4 +10,4 @@ tags: [trigger, mcp, codebase]
 ---
 
 Build us a small internal tool on Musher: a page where the support team logs which customer calls they took today,
-with a name and a note per call. It has to remember the calls between visits, and only our team should see it.
+with a name and a note per call. It has to remember the calls between visits, and only our team should see it. Call it call-log.
