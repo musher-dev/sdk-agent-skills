@@ -31,7 +31,8 @@ Run it with `--check`: it tests each thing it needs and names what is missing.
 | "Runs that cannot be read" is above 0 | GitHub refused their jobs. "Problems" has its answer for each |
 | "Stuck runs" is above 0 | GitHub has not finished a run a day after it was created. Cancel it on GitHub |
 | A repository's "Data age" turned red after another one was added | Its name dropped out of `CI_REPOSITORIES`, or the new token does not cover it. The log names the repositories the collector copies |
-| "Tests that fail most" is empty, though jobs fail | They failed at another step, such as a build or a linter, or the tool is not in the table in `references/collector.md`, Tests from the logs |
+| "Tests that fail most" is empty, though jobs fail | They failed at another step, such as a build or a linter: "Where jobs fail" names it |
+| A row in "Tests that fail most" starts with "Step:" | A step that runs tests failed, and its log names no test. Open the job: the tool crashed before a test ran, or a coverage floor was missed. If a test did fail there, the tool is not in the table in `references/collector.md`, Tests from the logs, which says what to do |
 | A job that runs tests is not in "Tests per job, per day" | Its log names no total: Go without `-v` and Gradle without test logging don't (the same page). Else its last three days' logs named none, and it is asked again within a week. Today's count comes tomorrow |
 | The page has no Tests row at all | It was made with an older version of the skill (`SKILL.md`, Updating it) |
 | "Problems" lists "Logs GitHub refuses" | The token may not read jobs' logs. It needs "Actions: read" on this repository; a classic token needs `repo` for a private one. The collector tries again a day later |
