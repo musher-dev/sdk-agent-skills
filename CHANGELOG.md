@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.8](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.7...v0.4.8) (2026-12-26)
+
+
+### Features
+
+* **skill:** list the test steps that failed without naming a test ([#53](https://github.com/musher-dev/sdk-agent-skills/issues/53)) ([8ee79d2](https://github.com/musher-dev/sdk-agent-skills/commit/8ee79d2840a54cbcd11d92b2359bd2508d348478))
+
+
+### Bug Fixes
+
+* **skill:** find failed tests the log reader missed ([#54](https://github.com/musher-dev/sdk-agent-skills/issues/54)) ([683d629](https://github.com/musher-dev/sdk-agent-skills/commit/683d629b0aa27884295d20a810d6c3940fdaea1d))
+
 ## [0.4.7](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.6...v0.4.7) (2026-12-24)
 
 

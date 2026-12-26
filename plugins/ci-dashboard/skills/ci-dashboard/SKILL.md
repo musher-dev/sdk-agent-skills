@@ -22,7 +22,7 @@ compatibility: >-
   scripts need Python 3.11 or later; the collector also needs psycopg 3.
 metadata:
   author: musher-dev
-  version: "0.4.7" # x-release-please-version
+  version: "0.4.8" # x-release-please-version
   homepage: https://github.com/musher-dev/sdk-agent-skills/tree/main/plugins/ci-dashboard
 ---
 
