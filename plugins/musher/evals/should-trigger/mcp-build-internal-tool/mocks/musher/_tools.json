@@ -121,7 +121,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Look up the organization and what it has used: the organizations the person belongs to, their offerings and the person's permissions, spend to date, usage this billing period and by meter, quotas, usage events and records, and usage alerts. Not for adding credit or changing billing, which the person does in the console.\n\nActions:\nget_organization() — Get an organization\nget_organization_features() — Get the offerings on for an organization\nget_organization_permissions() — Get my permissions in an organization\nget_organization_spend_summary() — Get spend to date\nget_organization_usage_breakdown(granularity?, group_by?, from?, to?) — Break down usage by period and meter\nget_organization_usage_summary() — Summarize this billing period's usage\nget_usage_quota(dimension) — Get the usage counted against a quota\nlist_organization_usage_alerts() — List usage alerts\nlist_organization_usage_records(cursor?, limit?) — List raw usage records\nlist_organizations(limit?, cursor?) — List my organizations\nlist_usage_events(limit?, cursor?, dimension?, start?, end?) — List usage events",
+      "description": "Look up the organization and what it has used: the organizations the person belongs to, their offerings and the person's permissions, spend to date, usage this billing period and by meter, quotas, usage events and records, usage alerts, and the plans Musher offers. Not for adding credit or changing plan or billing, which the person does in the console.\n\nActions:\nget_organization() — Get an organization\nget_organization_features() — Get the offerings on for an organization\nget_organization_permissions() — Get my permissions in an organization\nget_organization_spend_summary() — Get spend to date\nget_organization_usage_breakdown(granularity?, group_by?, from?, to?) — Break down usage by period and meter\nget_organization_usage_summary() — Summarize this billing period's usage\nget_usage_quota(dimension) — Get the usage counted against a quota\nlist_organization_usage_alerts() — List usage alerts\nlist_organization_usage_records(cursor?, limit?) — List raw usage records\nlist_organizations(limit?, cursor?, handle?) — List my organizations\nlist_plans() — List Musher's plans\nlist_usage_events(limit?, cursor?, dimension?, start?, end?) — List usage events",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -137,6 +137,7 @@
               "list_organization_usage_alerts",
               "list_organization_usage_records",
               "list_organizations",
+              "list_plans",
               "list_usage_events"
             ],
             "type": "string"
@@ -161,13 +162,14 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Read the code the organization keeps on Musher: list its codebases, list, read and search the files of one, and see its snapshots and what changed between them. It only reads. To change files, use edit_codebase.\n\nActions:\nget_codebase(codebase_id) — Get a codebase\nget_codebase_snapshot(codebase_id, digest) — Get a snapshot of a codebase\nlist_codebase_files(codebase_id, path_prefix?, limit?, cursor?) — List a codebase's files\nlist_codebase_snapshot_changes(codebase_id, digest, since?) — List a snapshot's changes\nlist_codebase_snapshots(codebase_id, limit?, cursor?) — List a codebase's snapshots\nlist_codebases(limit?, cursor?) — List the organization's codebases\nread_codebase_file(codebase_id, path, snapshot?, first_line?, line_count?) — Read a file of a codebase\nsearch_codebase_files(codebase_id, text, path_prefix?, case_sensitive?) — Search a codebase's files",
+      "description": "Read the code the organization keeps on Musher: list its codebases, list, read and search the files of one, and see its snapshots and what changed between them. It only reads. To change files, use edit_codebase.\n\nActions:\nget_codebase(codebase_id) — Get a codebase\nget_codebase_blob(codebase_id, digest) — Check an uploaded file of a codebase\nget_codebase_snapshot(codebase_id, digest) — Get a snapshot of a codebase\nlist_codebase_files(codebase_id, path_prefix?, limit?, cursor?) — List a codebase's files\nlist_codebase_snapshot_changes(codebase_id, digest, since?) — List a snapshot's changes\nlist_codebase_snapshots(codebase_id, limit?, cursor?) — List a codebase's snapshots\nlist_codebases(name?, limit?, cursor?) — List the organization's codebases\nread_codebase_file(codebase_id, path, snapshot?, first_line?, line_count?) — Read a file of a codebase\nsearch_codebase_files(codebase_id, text, path_prefix?, case_sensitive?) — Search a codebase's files",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "action": {
             "enum": [
               "get_codebase",
+              "get_codebase_blob",
               "get_codebase_snapshot",
               "list_codebase_files",
               "list_codebase_snapshot_changes",

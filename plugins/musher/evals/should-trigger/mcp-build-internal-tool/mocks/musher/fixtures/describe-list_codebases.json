@@ -5,6 +5,7 @@
   "params": {
     "type": "object",
     "properties": {
+      "name": {},
       "limit": {},
       "cursor": {}
     }
