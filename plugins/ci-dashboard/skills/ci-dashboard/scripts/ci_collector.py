@@ -88,7 +88,7 @@ from typing import TYPE_CHECKING, Any
 import test_logs
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
     import psycopg
 
@@ -113,8 +113,6 @@ WINDOWS = (1, 2, 4, 7, 14, 30, None)
 MAX_READ_SECONDS = 240
 JOBS_BATCH = 25
 LOGS_BATCH = 10
-# A test tool's summary is at the end of a log.
-LOG_TAIL_BYTES = 2 * 1024 * 1024
 MAX_LOG_SECONDS = 60
 MAX_LOG_READS = 5
 LOGS_REFUSED_FOR = timedelta(days=1)
@@ -790,7 +788,7 @@ class GitHub:
         })
 
     def log_tail(self, repository: str, job_id: int) -> bytes:
-        """The last LOG_TAIL_BYTES of a job's log. GitHub answers with an address in a storage outside it that opens
+        """A job's log, a long one's end and what before it may tell of a test. GitHub answers with an address in a storage outside it that opens
         without the token, which is never sent there."""
         path = f"repos/{repository}/actions/jobs/{job_id}/logs"
         self.calls += 1
@@ -820,12 +818,14 @@ class GitHub:
 
     @staticmethod
     def _tail(response: Any, path: str) -> bytes:
-        tail, deadline = b"", time.monotonic() + MAX_LOG_SECONDS
-        while chunk := response.read(1024 * 1024):
-            tail = (tail + chunk)[-LOG_TAIL_BYTES:]
-            if time.monotonic() > deadline:
-                raise GitHubError(f"GET {path}: the log took over {MAX_LOG_SECONDS} seconds")
-        return tail
+        def chunks() -> Iterator[bytes]:
+            deadline = time.monotonic() + MAX_LOG_SECONDS
+            while chunk := response.read(256 * 1024):
+                if time.monotonic() > deadline:
+                    raise GitHubError(f"GET {path}: the log took over {MAX_LOG_SECONDS} seconds")
+                yield chunk
+
+        return test_logs.shorten(chunks())
 
     def _note(self, headers: Any) -> None:
         remaining, resets_at = headers.get("X-RateLimit-Remaining"), headers.get("X-RateLimit-Reset")
@@ -950,6 +950,12 @@ WHERE r.repository = %(repository)s AND r.created_at >= %(since)s
   AND j.outcome = 'failed' AND j.executed AND NOT j.carried AND NOT j.is_gate
   AND j.log_read_at IS NULL AND j.log_reads < %(tries)s
 ORDER BY r.created_at DESC, j.job_id DESC
+"""
+READ_UNNAMED_AGAIN = """
+UPDATE ci_jobs AS j SET log_read_at = NULL, log_reads = 0, log_failure = NULL
+FROM ci_runs AS r
+WHERE r.run_id = j.run_id AND r.created_at >= %(since)s AND j.outcome = 'failed' AND j.log_read_at IS NOT NULL
+  AND NOT EXISTS (SELECT FROM ci_test_failures AS f WHERE f.job_id = j.job_id)
 """
 # The logs that say how many tests a job ran, newest day first: for each job and finished day, those of its shards in the
 # run that ci_test_counts would take, the newest in which it passed whole. A job whose last SILENT_READS logs named no
@@ -1149,6 +1155,16 @@ class Store:
         rows = self.connection.execute(FAILED_LOGS_DUE, {
             "repository": repository, "since": since, "tries": MAX_LOG_READS}).fetchall()
         return [row[0] for row in rows]
+
+    def read_unnamed_again(self, reader: str, since: datetime) -> int:
+        """Have the failed jobs' logs that named no test read again if another test_logs.py read them: this one may know
+        their tool. How many."""
+        version = hashlib.sha256(reader.encode()).hexdigest()
+        with self.connection.transaction():
+            if self.get("", "log_reader") == version:
+                return 0
+            self.set("", "log_reader", version)
+            return self.connection.execute(READ_UNNAMED_AGAIN, {"since": since}).rowcount
 
     def counted_logs_due(self, repository: str, since: datetime, today: datetime) -> list[int]:
         rows = self.connection.execute(COUNTED_LOGS_DUE, {
@@ -1558,6 +1574,11 @@ def run(settings: Settings, stop: threading.Event, *, once: bool) -> int:
                 store = Store(connection)
                 if not stop.is_set() and store.apply_schema(SCHEMA.read_text(encoding="utf-8"), settings.reader_role):
                     log("applied schema.sql")
+                if not stop.is_set() and settings.log_days:
+                    since = datetime.now(timezone.utc) - timedelta(days=settings.log_days)
+                    again = store.read_unnamed_again(Path(test_logs.__file__).read_text(encoding="utf-8"), since)
+                    if again:
+                        log(f"test_logs.py changed: reading {again} failed jobs' logs that named no test again")
                 collector = Collector(settings, github, store, stop)
                 while not stop.is_set():
                     behind, wait = cycle(collector)

@@ -133,7 +133,8 @@ CI pipeline page has no **Tests** row:
 
 1. Replace the collector's files in `.github/ci-dashboard/` with this skill's, in a pull request, and keep the team's
    own changes to them. Files that are new, such as `test_logs.py`, go beside them.
-2. Deploy the image it builds. The collector adds what its tables lack at its next start, and keeps every row.
+2. Deploy the image it builds. The collector adds what its tables lack at its next start, and keeps every row. If
+   `test_logs.py` changed, it also reads the failed jobs' logs that named no test again.
 3. Publish the pages with `--replace`, after asking: it overwrites changes made in Grafana
    (`references/dashboards.md`, Publishing them).
 

@@ -1,0 +1,30 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 tests/calc.spec.ts:3:6 › divide › divides (2ms)
+  ✘  2 tests/calc.spec.ts:4:6 › divide › rounds up (1ms)
+  ✓  3 tests/calc.spec.ts:4:6 › divide › rounds up (retry #1) (2ms)
+  -  4 tests/calc.spec.ts:5:7 › divide › divides by zero
+
+
+  1) tests/calc.spec.ts:4:6 › divide › rounds up ───────────────────────────────────────────────────
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m4[39m
+    Received: [31m3[39m
+
+      2 | test.describe("divide", () => {
+      3 | 	test("divides", () => { expect(4 / 2).toBe(2); });
+    > 4 | 	test("rounds up", () => { expect(test.info().retry ? 4 : 3).toBe(4); });
+        | 	                                                            ^
+      5 | 	test.skip("divides by zero", () => {});
+      6 | });
+      7 |
+        at /home/runner/work/calc/calc/tests/calc.spec.ts:4:62
+
+  1 flaky
+    tests/calc.spec.ts:4:6 › divide › rounds up ────────────────────────────────────────────────────
+  1 skipped
+  1 passed (746ms)
+##[error]Process completed with exit code 1.

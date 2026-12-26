@@ -90,8 +90,8 @@ one passed run a day for how many tests ran: on the default branch, else in the 
 | Shell, and anything that prints [TAP](https://testanything.org/tap-version-14-specification.html) | Bats and others |
 | Policy | `terraform test`, `tofu test`, `opa test`, [`conftest verify`](https://www.conftest.dev/) |
 
-Several tools in one job add up, and a job's shards count together. Tests that run while `docker build` makes an image
-count too. Two tools say how many tests ran only when asked:
+Several tools in one job add up, and a job's shards count together. Tests that run while `docker build` makes an image,
+or in a container of `docker compose up`, count too. Two tools say how many tests ran only when asked:
 
 - **Go:** for a package that passes,
   [`go test ./...` prints one line and no count](https://pkg.go.dev/cmd/go#hdr-Test_packages). `go test -v` or gotestsum
@@ -120,7 +120,7 @@ fails is listed as "Step:" and its name, when the name has a word such as "test"
 - **What is stored:** the names of failed tests with the first 300 characters of their message, and each job's counts.
   The log itself is not. A message can quote what a test printed, so whoever may read the pages reads that too. Set
   `CI_LOG_DAYS` to `0` if that is not wanted: the Tests row then stays empty.
-- **Only the last 2 MiB of a log are read**, where the tools print their summaries.
+- **Of a long log**, the last 2 MiB are read, and before them only the lines near one that may tell of a test.
 - **A job whose logs name no total on three days** is taken to run no tests, and asked again a week later.
 
 ## The first copy

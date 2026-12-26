@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the ci-dashboard skill's reader of jobs' logs: what each test tool prints of its tests.
 
-fixtures/test_logs/ holds what the tool named wrote, run on 2026-12-24 over the same small suite: one test that passes, one
+fixtures/test_logs/ holds what the tool named wrote, run in December 2026 over the same small suite: one test that passes, one
 that fails (3 is not 4) and one that is skipped, and for some a file that does not load or a test that raises.
 """
 
@@ -11,6 +11,7 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugins/ci-dashboard/skills/ci-dashboard/scripts"))
@@ -27,6 +28,8 @@ SUITES = {
                       "assertion `left == right` failed: rounds up")]),
     # The tests of a policy; `conftest test`, which holds files to one, says nothing of skipped tests.
     "conftest": (3, 1, [("data.main::test_rounds_up", "failed", None)]),
+    # pytest in a container of `docker compose up`.
+    "compose": (2, 1, [("test_calc.py::test_rounds_up", "failed", "assert 3 == 4")]),
     "deno": (2, 1, [("calc_test.ts::rounds up", "failed", "Error: Values are not equal: 3 and 4")]),
     "dotnet": (2, 1, [("Calc.CalcTests::RoundsUp", "failed", "Assert.Equal() Failure: Values differ")]),
     "dotnet_platform": (2, 1, [("Calc.CalcTests::RoundsUp", "failed", "Assert.Equal() Failure: Values differ")]),
@@ -65,6 +68,9 @@ SUITES = {
     # Two projects, and in each a test that passed on its retry: it ran, and did not fail.
     "playwright": (6, 2, [("tests/calc.spec.ts::divide > rounds up", "failed",
                            "Error: expect(received).toBe(expected) // Object.is equality")]),
+    # With failOnFlakyTests; the last line is the one GitHub adds.
+    "playwright_flaky": (2, 1, [("tests/calc.spec.ts::divide > rounds up", "failed",
+                                 "Passed on a retry: Error: expect(received).toBe(expected) // Object.is equality")]),
     "pytest": (2, 1, [("test_calc.py::TestDivide::test_rounds", "failed", "AssertionError: rounds up")]),
     "pytest_xdist": (2, 1, [("test_calc.py::TestDivide::test_rounds", "failed", "AssertionError: rounds up")]),
     "rspec": (2, 1, [("calc_spec.rb::divide rounds up", "failed", "expected: 4")]),
@@ -109,11 +115,30 @@ class ToolTests(unittest.TestCase):
                                ("under Turborepo", on_github(text, "@acme/web:test:unit: ")),
                                ("under pnpm", on_github(text, "packages/web test: ")),
                                ("in an image build", on_github(text, "#18 20.99 ")),
+                               ("in a container", on_github(text, "test-1  | ")),
+                               ("in a container's task", on_github(text, "\x1b[36mtest-1  | \x1b[0m[test:unit] ")),
                                ("in an image build's task", on_github(text, "[image:build] #18 20.99 [test:unit] "))):
-                if tool == "image_build" and where.startswith("in an image build"):
+                if tool in ("image_build", "compose") and where.startswith("in a"):
                     continue
                 with self.subTest(tool=tool, where=where):
                     self.assertEqual(seen(test_logs.read(log)), expected)
+
+    def test_a_long_log_tells_the_same_once_shortened(self):
+        noise = b"".join(b'  + resource "thing" "n%d" { value = %d }\n' % (number, number) for number in range(400))
+        for tool, expected in SUITES.items():
+            log = noise + (LOGS / f"{tool}.txt").read_bytes() + b"\n" + noise
+            chunks = [log[start:start + 500] for start in range(0, len(log), 500)]
+            with self.subTest(tool), mock.patch.object(test_logs, "TAIL_BYTES", 1000):
+                short = test_logs.shorten(chunks)
+                self.assertLess(len(short), len(log) - len(noise))
+                self.assertEqual(seen(test_logs.read(short.decode("utf-8", errors="replace"))), expected)
+        self.assertEqual(test_logs.shorten([b"FAIL\n", b"a", b"b"]), b"FAIL\nab")
+
+    def test_what_is_kept_of_a_log_is_limited(self):
+        for line in (b"1 test failed\n", b"x" * 100, b"failed " * 20):
+            with self.subTest(line), mock.patch.object(test_logs, "TAIL_BYTES", 1000), \
+                    mock.patch.object(test_logs, "HEAD_BYTES", 2000):
+                self.assertLess(len(test_logs.shorten([line] * 5000)), 5000)
 
     def test_the_tools_of_one_job_are_counted_together(self):
         text = "\n".join((LOGS / f"{tool}.txt").read_text(encoding="utf-8") for tool in ("pytest", "vitest", "tofu"))
@@ -176,6 +201,19 @@ class JavaScriptTests(unittest.TestCase):
         self.assertEqual(test_logs.read(shard + merge).ran, 5)
         self.assertIsNone(test_logs.read(merge).ran)
         self.assertEqual(test_logs.read(merge + "##[group]Run npx playwright test\n" + shard).ran, 5)
+
+    def test_a_flaky_playwright_test_is_named_only_where_it_failed_the_step(self):
+        report = "  1 flaky\n    [web] › a.spec.ts:4:2 › one ─────\n  5 passed (2.0s)\n"
+        failed = "##[error]Process completed with exit code 1.\n"
+        self.assertEqual(seen(test_logs.read(report + "npm error code 1\n" + failed))[2],
+                         [("a.spec.ts::one", "failed", "Passed on a retry")])
+        for what, log in (("the step passed", report + "##[group]Run make lint\n" + failed),
+                          ("something else ran after it", report + "a line\n" * 40 + failed),
+                          ("the log ends", report)):
+            with self.subTest(what):
+                self.assertEqual(test_logs.read(log).failures, ())
+        other = "  1 failed\n    [web] › b.spec.ts:9:2 › two ─────\n" + report
+        self.assertEqual([failure.test_id for failure in test_logs.read(other + failed).failures], ["b.spec.ts::two"])
 
     def test_vitest_tests_that_failed_alike_share_the_message(self):
         text = (" FAIL   node  tests/(app)/a.test.ts > suite > one\n FAIL   node  tests/(app)/a.test.ts > suite > two\n"
