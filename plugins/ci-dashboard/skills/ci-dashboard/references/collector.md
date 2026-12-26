@@ -100,9 +100,22 @@ count too. Two tools say how many tests ran only when asked:
   [only the tests that failed](https://docs.gradle.org/current/userguide/java_testing.html). With
   `testLogging { events("passed", "skipped", "failed") }` in the build file it names each one.
 
-Suggest that change, and don't make it unasked: it makes the logs longer. A tool that is not in the table needs a reader
-of its own in `test_logs.py`: a function that takes the log's lines, added to `READERS`. Write it from a real log, one
-that passed and one that failed.
+Suggest that change, and don't make it unasked: it makes the logs longer.
+
+A test script of the team's own, such as a smoke test in shell, is read when it prints TAP:
+
+```text
+1..2
+ok 1 - smoke.sh::health
+not ok 2 - smoke.sh::login
+# expected 200, got 500
+```
+
+What stands before `::` goes under "File", and the line after a failure, when it starts with `#`, is its message.
+
+A tool that is not in the table needs a reader of its own in `test_logs.py`: a function that takes the log's lines,
+added to `READERS`. Write it from a real log, one that passed and one that failed. Until then a step that runs tests and
+fails is listed as "Step:" and its name, when the name has a word such as "test", "e2e" or "smoke".
 
 - **What is stored:** the names of failed tests with the first 300 characters of their message, and each job's counts.
   The log itself is not. A message can quote what a test printed, so whoever may read the pages reads that too. Set
