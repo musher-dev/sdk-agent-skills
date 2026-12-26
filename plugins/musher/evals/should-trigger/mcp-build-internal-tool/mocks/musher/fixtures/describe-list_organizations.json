@@ -6,7 +6,8 @@
     "type": "object",
     "properties": {
       "limit": {},
-      "cursor": {}
+      "cursor": {},
+      "handle": {}
     }
   }
 }

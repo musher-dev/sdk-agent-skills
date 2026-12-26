@@ -28,7 +28,10 @@ What fails:
   `tool(action=name)`; anything else is not on the server. Field names such as
   `blueprint_id` start with no such verb and are skipped.
 - references/mcp.md's Tools table must list every published tool, and no
-  other.
+  other. The snapshot also carries tools of features that aren't released, so
+  it doesn't require a tool whose every action depends on a feature
+  (`x-musher.actions[].offerings`); the docs site's list leaves the unreleased
+  ones out, and requires the rest.
 - The evals' mocks (`plugins/musher/evals/**/mocks/musher/`): each `<tool>.md`
   is a published tool, and each `fixtures/<action>.json` a published action.
   Each `mcp__plugin_musher_musher__<tool>` a grader names is a published tool,
@@ -88,7 +91,14 @@ def catalog(document: dict) -> tuple[Catalog, str | None]:
     return tools, summary
 
 
-def snapshot() -> tuple[Catalog, str, str]:
+def feature_only(document: dict) -> set[str]:
+    """The contract's tools whose every action depends on a feature an organization may not have."""
+    return {tool["name"] for tool in document["tools"]
+            if (actions := tool.get("x-musher", {}).get("actions", []))
+            and all(entry.get("offerings") for entry in actions)}
+
+
+def snapshot() -> tuple[Catalog, str, str, set[str]]:
     """The vendored contract, after checking it is the file its release record lists."""
     release = json.loads((SNAPSHOT / "release.json").read_text(encoding="utf-8"))
     recorded = {entry["path"]: entry["sha256"] for interface in release["interfaces"]
@@ -97,10 +107,11 @@ def snapshot() -> tuple[Catalog, str, str]:
     if recorded.get("mcp/tools.json") != hashlib.sha256(raw).hexdigest():
         raise SystemExit(f"check_mcp_tools: {SNAPSHOT.relative_to(ROOT)}/mcp/tools.json is not the file release "
                          f"{release['tag']} records; restore it with `task deps:sync -- platform-api@{release['version']}`")
-    tools, summary = catalog(json.loads(raw.decode("utf-8")))
+    document = json.loads(raw.decode("utf-8"))
+    tools, summary = catalog(document)
     if not summary:
         raise SystemExit("check_mcp_tools: the snapshot has no serverInfo.description")
-    return tools, summary, f"the snapshot of {release['repository']} {release['tag']}"
+    return tools, summary, f"the snapshot of {release['repository']} {release['tag']}", feature_only(document)
 
 
 def published() -> tuple[Catalog, str | None] | None:
@@ -140,7 +151,7 @@ def name_problems(path: Path, text: str, tools: Catalog, source: str) -> list[st
     return problems
 
 
-def tools_table_problems(tools: Catalog, source: str) -> list[str]:
+def tools_table_problems(tools: Catalog, source: str, optional: set[str] | frozenset[str]) -> list[str]:
     mcp = (SKILL_DIR / "references/mcp.md").read_text(encoding="utf-8")
     section = re.search(r"^## Tools\n(.*?)^## ", mcp, re.S | re.M)
     if not section:
@@ -150,7 +161,7 @@ def tools_table_problems(tools: Catalog, source: str) -> list[str]:
         *(f"references/mcp.md's Tools table lists `{name}`, which is not a tool in {source}"
           for name in sorted(listed - tools.keys())),
         *(f"references/mcp.md's Tools table is missing `{name}`, a tool in {source}"
-          for name in sorted(tools.keys() - listed)),
+          for name in sorted(tools.keys() - listed - optional)),
     ]
 
 
@@ -191,22 +202,22 @@ def eval_problems(tools: Catalog, source: str) -> list[str]:
     return problems
 
 
-def check(tools: Catalog, source: str) -> list[str]:
+def check(tools: Catalog, source: str, optional: set[str] | frozenset[str] = frozenset()) -> list[str]:
     problems = []
     for path in sorted([SKILL_DIR / "SKILL.md", *(SKILL_DIR / "references").glob("*.md")]):
         problems += name_problems(path, path.read_text(encoding="utf-8"), tools, source)
-    problems += tools_table_problems(tools, source)
+    problems += tools_table_problems(tools, source, optional)
     problems += eval_problems(tools, source)
     return problems
 
 
 def main(argv: list[str]) -> int:
-    snap_tools, snap_summary, snap_source = snapshot()
+    snap_tools, snap_summary, snap_source, snap_optional = snapshot()
     if len(snap_tools) < 5 or "describe_action" not in snap_tools:
         print(f"check_mcp_tools: {snap_source} has {len(snap_tools)} tools; has the contract changed?", file=sys.stderr)
         return 1
 
-    problems = check(snap_tools, snap_source)
+    problems = check(snap_tools, snap_source, snap_optional)
     summaries = [(snap_summary, snap_source)]
 
     live = None if "--snapshot" in argv else published()

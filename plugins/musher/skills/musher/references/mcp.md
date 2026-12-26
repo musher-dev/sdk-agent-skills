@@ -53,8 +53,9 @@ Then wait for them. If they would rather use an API key, take the API route in S
 - An **MCP key is not an API key**, though both start with `mush_`. The MCP server answers an API key
   `401 invalid_token`, exactly as it answers a wrong key. The API answers an MCP key `401` with the detail "API key is
   not valid for this API surface". A person chooses the use, API or MCP, when they create the key in the Console.
-- A refused call comes back as the tool's result with `isError: true`. The text is the problem's `detail`, and the
-  whole problem document (`type`, `status`, `traceId`) is in the result's `_meta` under `dev.musher/problem`.
+- A refused call comes back as the tool's result with `isError: true`. The text says why, and for an action that is
+  misspelled or on another tool it names the closest action and its tool. Read it before you retry. The whole problem
+  document (`type`, `status`, `traceId`) is in the result's `_meta` under `dev.musher/problem`.
 - Past the rate limit the server answers `429` with a `Retry-After` header. Wait that many seconds.
 
 ## Call a tool with an action
@@ -89,8 +90,9 @@ its operation id. Every call has the same shape:
 
 ## Tools
 
-The server has these tools. `find_apps`, `deploy_app`, `read_deployments`, `diagnose_deployment` and
-`describe_action` are where a task starts; a client with tool search finds the others by what they do.
+The server has these tools; one whose feature isn't on for the organization isn't listed. `find_apps`, `deploy_app`,
+`read_deployments`, `diagnose_deployment` and `describe_action` are where a task starts; a client with tool search
+finds the others by what they do.
 
 | Tool | What it is for |
 | --- | --- |
@@ -100,7 +102,7 @@ The server has these tools. `find_apps`, `deploy_app`, `read_deployments`, `diag
 | `diagnose_deployment` | Why an app fails: logs, build logs, metrics, replicas, page previews |
 | `describe_action` | One action's whole parameter schema |
 | `manage_deployment` | Update, restart, redeploy, retry, roll back, suspend, resume, cancel or delete an app |
-| `configure_deployment` | Environments, custom domains and page previews |
+| `configure_deployment` | Environments, page previews, custom domains (recorded only), and asking a person to fill an app's settings |
 | `read_components` | The organization's components, and validating a component document |
 | `edit_component` | Create a component or a new draft revision |
 | `publish_component` | Publish, deprecate, withdraw or delete a component revision |
@@ -116,16 +118,16 @@ The server has these tools. `find_apps`, `deploy_app`, `read_deployments`, `diag
 | `read_infrastructure` | Compute profiles and their prices, accelerators, the organization's cloud accounts |
 | `manage_infrastructure` | Connect or change the organization's cloud accounts |
 | `lookup_reference` | Regions and other places, connectors, and the published schemas |
-| `read_account` | The organization, its permissions, spend and usage |
+| `read_account` | The organization, its permissions, spend and usage, and the plans Musher offers |
 | `manage_usage_alerts` | Usage alerts |
 | `read_models` | AI models, providers, inference gateways and routers |
 | `add_models` | Add models, provider accounts, gateways and routers |
 | `manage_models` | Change or remove those |
-| `submit_feedback` | Tell Musher what it made hard, once a task is over |
+| `submit_feedback` | Tell Musher what it made hard, when the person asks you to or agrees |
 
 `submit_feedback` takes the same `{action, params}` shape as every other tool, with `submit_feedback` as its one
-action. Use it only for what Musher itself made hard, never for an error in the person's own app, and never ask the
-person for feedback.
+action. Use it only for what Musher itself made hard, never for an error in the person's own app. Send it only when the
+person asks you to, or agrees when you offer after Musher made their task hard.
 
 The public list of every tool and its actions is at https://docs.musher.dev/agents/tools.
 
@@ -165,9 +167,9 @@ Never put the source in a component's `spec.workload.files` or a `command:` here
 
 1. `read_deployments(action=list_deployments)`, `read_components(action=list_components)` and
    `read_blueprints(action=list_blueprints)`, so you know what exists.
-2. `lookup_reference(action=get_schema)` with `schema_id: "component-create"` returns the whole component document
-   schema. Read it before you write a component. There is no blueprint document schema to fetch: `blueprint-create`
-   types the document as any object. Start from the example in `blueprints.md`.
+2. `lookup_reference(action=get_schema)` with `schema_id: "component-document"` returns the whole component document
+   schema, and `"blueprint-document"` the blueprint's. Read each once before you write that document: both are long, and
+   their `examples` are a web app with a PostgreSQL database that deploy together. `blueprints.md` has another.
 3. `read_components(action=validate_component)` with `scope: "PUBLICATION"`, then
    `edit_component(action=create_component)` (`body.slug`, `body.document`), then
    `publish_component(action=publish_component_version)`. A blueprint cannot publish while it names an unpublished
@@ -228,6 +230,13 @@ not change. A node with a volume is down while the volume detaches and attaches 
   secret at deploy) or `from` (an organization variable, a connection, or a fact about the deployer).
 - The form can mark a parameter `required: true` when every input it feeds is `required: false`. A deploy that left
   such a parameter out was accepted. Ask the user for it, but don't invent a value to satisfy the form.
+- **When a running app needs a value only the person has**, such as an API key, don't ask for it in the chat.
+  `configure_deployment(action=create_parameter_request)` with the parameters' names returns a `consoleUrl`: give the
+  person that link, and they fill the fields in the Console. `read_deployments(action=get_parameter_request)` then
+  says whether each field is set, never its value. A request stays open for seven days.
+- **A generated password** is listed by `read_deployments(action=list_deployment_credentials)` without its value. The
+  person reveals it in the Console. `manage_deployment(action=reveal_deployment_credential)` answers only an agent
+  Musher hosts, for an app that agent deployed.
 - You are never shown a secret or a deployment's resolved environment. To confirm what a container received, read
   the app's own start-up lines with `diagnose_deployment(action=list_deployment_log_entries)`.
 - A binding is one whole value: a parameter, another node's output, or a literal. It cannot join two sources into
@@ -293,6 +302,11 @@ The Catalog's own Open WebUI listing is wired this way. Read any listing's bluep
   restart, redeploy and rollback says nothing.
 - **`find_apps(action=search_catalog_listings)`** matches a listing's title and tagline only. Search for the app's
   name, then browse with `find_apps(action=list_catalog_listings)`, before you decide an app is not in the Catalog.
+- **A custom domain is only recorded.** `configure_deployment(action=register_custom_domain)` leaves the domain
+  `PENDING`: Musher doesn't yet verify it, issue its certificate or serve the app on it. Say so before you call it, and
+  tell the person not to move live DNS. The app's own Musher URL works.
+- **Plan limits:** in `read_account(action=list_plans)`, a limit of `-1` is unlimited. It doesn't say which plan the
+  organization is on.
 - **No tool looks up an image's tags.** Ask the user for the tag, or read the registry yourself, before you pin one.
 - **A tool is marked destructive as a whole** when any of its actions is, so `deploy_app` and `publish_component`
   carry the mark even for an action that destroys nothing. The server asks you to confirm with the person before

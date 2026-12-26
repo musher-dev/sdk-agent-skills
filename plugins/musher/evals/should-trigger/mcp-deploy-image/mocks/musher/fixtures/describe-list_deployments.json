@@ -11,8 +11,11 @@
       "source_catalog_listing_id": {},
       "environment_id": {},
       "created_by_client_authorization_id": {},
+      "made_by_kind": {},
+      "made_by_id": {},
       "category": {},
       "search": {},
+      "name": {},
       "needs_attention": {},
       "sort": {}
     }

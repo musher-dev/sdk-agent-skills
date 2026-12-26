@@ -45,7 +45,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Look up the organization and what it has used: the organizations the person belongs to, their offerings and the person's permissions, spend to date, usage this billing period and by meter, quotas, usage events and records, and usage alerts. Not for adding credit or changing billing, which the person does in the console.\n\nActions:\nget_organization() — Get an organization\nget_organization_features() — Get the offerings on for an organization\nget_organization_permissions() — Get my permissions in an organization\nget_organization_spend_summary() — Get spend to date\nget_organization_usage_breakdown(granularity?, group_by?, from?, to?) — Break down usage by period and meter\nget_organization_usage_summary() — Summarize this billing period's usage\nget_usage_quota(dimension) — Get the usage counted against a quota\nlist_organization_usage_alerts() — List usage alerts\nlist_organization_usage_records(cursor?, limit?) — List raw usage records\nlist_organizations(limit?, cursor?) — List my organizations\nlist_usage_events(limit?, cursor?, dimension?, start?, end?) — List usage events",
+      "description": "Look up the organization and what it has used: the organizations the person belongs to, their offerings and the person's permissions, spend to date, usage this billing period and by meter, quotas, usage events and records, usage alerts, and the plans Musher offers. Not for adding credit or changing plan or billing, which the person does in the console.\n\nActions:\nget_organization() — Get an organization\nget_organization_features() — Get the offerings on for an organization\nget_organization_permissions() — Get my permissions in an organization\nget_organization_spend_summary() — Get spend to date\nget_organization_usage_breakdown(granularity?, group_by?, from?, to?) — Break down usage by period and meter\nget_organization_usage_summary() — Summarize this billing period's usage\nget_usage_quota(dimension) — Get the usage counted against a quota\nlist_organization_usage_alerts() — List usage alerts\nlist_organization_usage_records(cursor?, limit?) — List raw usage records\nlist_organizations(limit?, cursor?, handle?) — List my organizations\nlist_plans() — List Musher's plans\nlist_usage_events(limit?, cursor?, dimension?, start?, end?) — List usage events",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -61,6 +61,7 @@
               "list_organization_usage_alerts",
               "list_organization_usage_records",
               "list_organizations",
+              "list_plans",
               "list_usage_events"
             ],
             "type": "string"
