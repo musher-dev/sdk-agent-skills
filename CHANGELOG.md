@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.9](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.8...v0.4.9) (2026-12-26)
+
+
+### Bug Fixes
+
+* **skill:** bring the MCP page up to date with the server ([#56](https://github.com/musher-dev/sdk-agent-skills/issues/56)) ([f1a7b01](https://github.com/musher-dev/sdk-agent-skills/commit/f1a7b01f45ebd05188ee2e6056aa87f831a4107a))
+
 ## [0.4.8](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.7...v0.4.8) (2026-12-26)
 
 
