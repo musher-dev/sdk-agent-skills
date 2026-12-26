@@ -78,7 +78,8 @@ Every panel explains itself: hover the "i" beside its title.
 - **"Machine minutes" is time, not money.** GitHub bills by machine type, and rounds in its own way.
 - **Medians don't add up.** "Machine minutes per run, by job" uses means so that its parts do.
 - **A flaky test** is one whose job passed when it was re-run. A test that a tool retries by itself and then passes does
-  not fail the job, so it is not in the list.
+  not fail the job, so it is not in the list, unless the tool is told to fail on it: with Playwright's
+  `failOnFlakyTests` its message starts with "Passed on a retry".
 - **"Tests per job, per day" counts what ran**, not what exists. A test that two jobs run counts twice, and a fall can
   mean that a job stopped running them. Tools that do not say how many ran are in `references/collector.md`, Tests from
   the logs.

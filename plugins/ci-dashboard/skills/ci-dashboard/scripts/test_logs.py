@@ -17,7 +17,7 @@ So nothing in a repository has to change for its tests to be counted. `read` kno
   Shell        Bats, and anything else that prints TAP
   Policy       terraform test and tofu test, opa test, conftest verify
 
-Tests that run while an image is built (`docker build`) are read too.
+Tests that run while an image is built (`docker build`) or in a container of `docker compose up` are read too.
 
 A test's id is the file, package or class that holds it, `::`, and its name within: `tests/test_a.py::TestB::test_c`,
 `src/a.test.ts::suite > name`, `example.com/pkg::TestA/b`. What failed as a whole, such as a file that did not load, has
@@ -30,7 +30,7 @@ says it skipped. Both are None in a log no tool printed a total in.
 from __future__ import annotations
 
 import re
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
@@ -42,8 +42,19 @@ TASK_PREFIX = re.compile(r"^(?!\[(?:INFO|WARNING|ERROR|DEBUG)\])(?:\[[\w:.-]+\] 
 # What `docker build` puts before each line of a step: the step's number and its seconds. A failed step's last lines come
 # again below, with the seconds alone: left as they are, so that nothing counts twice.
 BUILD_PREFIX = re.compile(r"^#\d+ \d+\.\d+(?: |$)")
+# What `docker compose up` puts before each line of a container: `test-1  | `. A script that runs parts side by side may
+# do the same with a part's name. Deno's last line, `ok | 3 passed | 0 failed`, is its own.
+SERVICE_PREFIX = re.compile(r"^(?!(?:ok|FAILED) \| \d)[A-Za-z][\w.-]* +\|(?: |$)")
 # What GitHub puts before a line one of its problem matchers took for an error.
 ERROR_MARK = re.compile(r"^##\[(?:error|warning)\](?!Process completed)")
+# What `shorten` leaves whole, how much it keeps of what comes before, and the lines it keeps there: those near one that
+# may tell of a test. A tool may print a plan or a difference of many megabytes between a failed test's name and its end.
+TAIL_BYTES = 2 * 1024 * 1024
+HEAD_BYTES = 4 * 1024 * 1024
+TELLING = re.compile(rb"(?i)fail|error|not ok|\btests?\b|\bpass|\bran \d|^\S+ +\d+\) |[=-]{60}|##\[group\]Run |"
+                     + "|".join("✗✖✘×●✕").encode())
+LINES_BEFORE = 4
+LINES_AFTER = 12
 MESSAGE_LIMIT = 300
 TEST_ID_LIMIT = 1000
 
@@ -82,14 +93,45 @@ Reader = Callable[[Sequence[str], Found], None]
 
 
 def clean(raw: str) -> str:
-    """A log line as the tool printed it: GitHub's timestamp, colour codes, an image build's and a task runner's prefix
-    removed."""
+    """A log line as the tool printed it: GitHub's timestamp, colour codes, and the prefix of an image build, a container
+    and a task runner removed."""
     line = TIMESTAMP.sub("", ANSI.sub("", raw.rstrip("\r\n")), count=1)
     line = TASK_PREFIX.sub("", ERROR_MARK.sub("", line, count=1), count=1)
-    if BUILD_PREFIX.match(line):
-        # The build may run a task of its own.
-        line = TASK_PREFIX.sub("", BUILD_PREFIX.sub("", line, count=1), count=1)
+    for prefix in (BUILD_PREFIX, SERVICE_PREFIX):
+        if prefix.match(line):
+            # The build or the container may run a task of its own.
+            line = TASK_PREFIX.sub("", prefix.sub("", line, count=1), count=1)
     return line.rstrip()
+
+
+def shorten(chunks: Iterable[bytes]) -> bytes:
+    """A log as `read` needs it, however long it is: its last TAIL_BYTES whole, and before them only what is near a line that
+    may tell of a test, at most HEAD_BYTES of it, the latest."""
+    head, tail = bytearray(), bytearray()
+    before: deque[bytes] = deque(maxlen=LINES_BEFORE)
+    after = 0
+    for chunk in chunks:
+        tail += chunk
+        if len(tail) < TAIL_BYTES + len(chunk):
+            continue
+        end = tail.rfind(b"\n", 0, len(tail) - TAIL_BYTES) + 1
+        if not end and len(tail) > 2 * TAIL_BYTES:
+            end = len(tail) - TAIL_BYTES  # one endless line
+        for line in bytes(tail[:end]).splitlines(keepends=True):
+            if TELLING.search(line):
+                head += b"".join(before)
+                before.clear()
+                after = LINES_AFTER + 1
+            if after:
+                head += line
+                after -= 1
+            else:
+                before.append(line)
+        del tail[:end]
+        if len(head) > HEAD_BYTES:
+            over = len(head) - HEAD_BYTES
+            del head[:head.find(b"\n", over) + 1 or over]
+    return bytes(head + tail)
 
 
 def read(text: str) -> LogTests:
@@ -268,18 +310,32 @@ PLAYWRIGHT_FAILED = ("failed", "interrupted")
 # Only the command says that a report is a merge of shards' reports; GitHub's next step ends it.
 PLAYWRIGHT_MERGING = re.compile(r"\bplaywright merge-reports\b")
 STEP_STARTED = re.compile(r"^(?:##\[group\]|::group::)Run ")
+STEP_FAILED = re.compile(r"^##\[error\]Process completed with exit code \d+")
+# How many lines may follow Playwright's last before its step ends: what npm or a task runner says of a failed command.
+# After more than that, something else ran, and may be what failed.
+PLAYWRIGHT_LAST_WORDS = 30
 
 
 def _playwright(lines: Sequence[str], found: Found) -> None:
     messages: dict[tuple[str, str], str | None] = {}
     state, merging = "", False
+    # With `failOnFlakyTests`, a test that passed on a retry fails the run, and is all the report names. It says nothing of
+    # the setting: that the step failed right after a report with no other failure does.
+    flaky: list[tuple[str, str, str | None]] = []
+    broken, ended = False, 0
     for index, line in enumerate(lines):
+        if STEP_FAILED.match(line) and not broken and index - ended <= PLAYWRIGHT_LAST_WORDS:
+            for file, name, said in flaky:
+                found.fail(file, name, f"Passed on a retry: {said}" if said else "Passed on a retry")
+        if STEP_STARTED.match(line) or STEP_FAILED.match(line):
+            flaky, broken = [], False
         # Merged reports count again what each shard counted.
         if PLAYWRIGHT_MERGING.search(line) or STEP_STARTED.match(line):
             merging = bool(PLAYWRIGHT_MERGING.search(line))
         count = PLAYWRIGHT_COUNT.match(line)
         if count:
-            state = count["what"]
+            state, ended = count["what"], index
+            broken = broken or state in PLAYWRIGHT_FAILED
             if merging:
                 continue
             if state in ("skipped", "did not run"):
@@ -294,9 +350,13 @@ def _playwright(lines: Sequence[str], found: Found) -> None:
         listed = PLAYWRIGHT_LISTED.match(line)
         if not listed:
             state = ""
-        elif state in PLAYWRIGHT_FAILED:
-            name = listed["name"] or ""
-            found.fail(listed["file"], name.replace(" › ", " > "), messages.get((listed["file"], name)))
+            continue
+        name = listed["name"] or ""
+        test = (listed["file"], name.replace(" › ", " > "), messages.get((listed["file"], name)))
+        if state in PLAYWRIGHT_FAILED:
+            found.fail(*test)
+        elif state == "flaky":
+            flaky.append(test)
 
 
 MOCHA_COUNT = re.compile(r"^\s{2,}(?P<number>\d+) (?P<what>passing|failing|pending)(?: \([\w ]+\))?$")

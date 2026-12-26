@@ -296,11 +296,12 @@ class GitHubClient(unittest.TestCase):
             if request.host == "api.github.com":
                 return refusal(302, "", {"Location": STORAGE + "7?sig=signed", "X-RateLimit-Remaining": "41"})(
                     request, timeout)
-            return Answer(b"x" * cc.LOG_TAIL_BYTES + b"the end")
+            return Answer(b"a line\n" * 1_000_000 + b"the end")
 
         github = cc.GitHub("gh-secret", opener=opener)
         tail = github.log_tail(REPO, 7)
-        self.assertEqual((len(tail), tail[-7:]), (cc.LOG_TAIL_BYTES, b"the end"))
+        self.assertEqual(tail[-7:], b"the end")
+        self.assertLess(len(tail), 3 * 1024 * 1024)
         self.assertEqual(asked, [("api.github.com", "Bearer gh-secret"), ("logs.example.com", None)])
         self.assertEqual((github.calls, github.remaining), (1, 41))
 
@@ -657,6 +658,17 @@ class Collecting(unittest.TestCase):
         self.assertFalse(self.store.apply_schema(self.schema, "ci_test_reader"))
         self.assertTrue(self.store.apply_schema(self.schema + "\n-- changed", "ci_test_reader"))
         self.assertEqual(self.rows("SELECT count(*) FROM ci_job_facts"), [(1,)])
+
+    def test_another_log_reader_reads_the_failed_jobs_that_named_no_test_again(self):
+        self.collect(FakeGitHub(self.held((run(1), [
+            job(1, "test", 0, 60, "failure"), job(2, "e2e", 0, 60, "failure"), job(3, "lint", 0, 60)])), [],
+            logs={1: "=== short test summary info ===\nFAILED tests/a.py::test_b - no\n1 failed in 1.0s\n", 2: "no test\n"}))
+        due = lambda: self.store.failed_logs_due(REPO, NOW - timedelta(days=30))
+        self.assertEqual(due(), [])
+        self.assertEqual(self.store.read_unnamed_again("one", NOW - timedelta(days=30)), 1)
+        self.assertEqual(due(), [2])
+        self.assertEqual(self.store.read_unnamed_again("one", NOW - timedelta(days=30)), 0)
+        self.assertEqual(self.store.read_unnamed_again("two", NOW + timedelta(days=1)), 0)
 
     def test_the_reader_can_read_everything_and_write_nothing(self):
         import psycopg
