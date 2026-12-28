@@ -28,6 +28,7 @@ jobs:
     name: Dependencies
     permissions:
       contents: read  # declared by the called workflow
+      packages: read  # declared by the called workflow from v0.11.8 on
     uses: musher-dev/engineering-conventions/.github/workflows/reusable-maintain-dependencies.yml@f5562a97d22a9b32ea83fa6cb3da4a5296d4b34e  # v0.11.7
     with:
       environment: release
