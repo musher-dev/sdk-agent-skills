@@ -1,7 +1,8 @@
 # Releases of other musher-dev repositories this one vendors (engineering-conventions
 # EC-0032). A dependency is vendored at contracts/vendor/<repository>/<output>/:
 # the producer's release.json unchanged, and the files of the interfaces declared
-# here, at their paths in the bundle. `task deps:sync -- platform-api@X.Y.Z` moves the pin.
+# here, at their paths in the bundle. `task deps:sync -- platform-api@X.Y.Z` moves the pin,
+# which maintain-dependencies.yml runs daily.
 [[dependencies]]
 repository = "platform-api"
 output = "contracts"

@@ -5,9 +5,9 @@ name: Maintain Dependency Badges
 # .config/mise/config.toml, and the platform-api pin in
 # .repo/dependencies.toml, are their release lines' newest. The reusable workflow
 # renders it and force-pushes it to the orphan `badges` branch, only when it
-# changed. Nothing opens a pull request: a person reads a yellow or orange
-# badge and moves the pin in a pull request of their own
-# (engineering-conventions decisions 0042 and 0043). A `dependency-released`
+# changed. maintain-dependencies.yml moves the platform-api pin; an orange badge is
+# a new major it left for a person, who also moves the conventions pin
+# (engineering-conventions decisions 0043 and 0055). A `dependency-released`
 # dispatch turns the badge sooner than the schedule; a pin change merging turns
 # it at once.
 #
