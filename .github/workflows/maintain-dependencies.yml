@@ -1,0 +1,37 @@
+name: Maintain Dependencies
+
+# Moves the pins of other Musher releases in one pull request that merges
+# itself once the required checks pass (engineering-conventions decision 0055).
+# A new major that changes a vendored file waits for a person; the README's
+# badge (maintain-dependency-badges.yml) shows it. To stop a pin, give its
+# entry in .repo/dependencies.toml a `held` reason; to stop them all, make the
+# pull request a draft.
+#
+# A release that adds or changes an MCP tool the skill does not cover yet fails
+# `task check`, and its pull request waits for the skill to follow.
+#
+# Once a day, not on every release: platform-api releases many times a day.
+
+on:
+  schedule:
+    - cron: '1 7 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dependencies:
+    name: Dependencies
+    permissions:
+      contents: read  # declared by the called workflow
+      packages: read  # declared by the called workflow from v0.11.8 on
+    uses: musher-dev/engineering-conventions/.github/workflows/reusable-maintain-dependencies.yml@f5562a97d22a9b32ea83fa6cb3da4a5296d4b34e  # v0.11.7
+    with:
+      environment: release
+      sync-command: task deps:sync -- "$REPOSITORY@$VERSION"
+    secrets:
+      release-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
