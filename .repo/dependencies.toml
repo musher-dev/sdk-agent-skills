@@ -7,5 +7,5 @@
 repository = "platform-api"
 output = "contracts"
 interfaces = ["mcp-tools"]
-version = "48.9.0"
+version = "54.2.1"
 description = "The MCP server's contract: its tools, each tool's actions, and its summary sentence. scripts/check_mcp_tools.py checks the skill and the evals against it, and scripts/gen_eval_mocks.py writes the eval mocks from it."
