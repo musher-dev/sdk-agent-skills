@@ -565,6 +565,56 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
+      "description": "Change an agent's title, the line telling people what it does. An agent acting as itself changes its own; its sponsor and admins change it in the Console too. A name is a person's to change. First find the agent's id with read_agents.\n\nActions:\nchange_agent(agent_id, body{title?, displayName?}) — Change an agent's title",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "change_agent"
+            ],
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "edit_agent",
+      "title": "Change what an agent says it does",
+      "x-musher": {
+        "actions": [
+          {
+            "apiTag": "agents",
+            "offerings": [
+              "FT-101"
+            ],
+            "operationId": "change_agent",
+            "requiredPermission": "agents:read",
+            "risk": "BENIGN_WRITE",
+            "title": "Change an agent's title"
+          }
+        ],
+        "frontDoor": false,
+        "tier": "BENIGN_WRITE"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
       "description": "Build or change a blueprint draft: create one from scratch or copy a catalog app, open a new draft, add or remove components, set bindings, parameters, compute sizes, volume storage and the description, replace the whole document, or rename it. A draft deploys nothing. To publish, make an endpoint public, withdraw or delete, use publish_blueprint.\n\nActions:\nattach_blueprint_version_component(blueprint_id, revision, body{node, componentRef, revision?}) — Add a component to a draft blueprint\nclone_blueprint_from_listing(body{listingId, slug?}) — Copy a catalog app into the blueprint library\ncreate_blueprint(body{document, slug?}) — Create a new blueprint from scratch\ncreate_blueprint_version(blueprint_id, body{document}) — Open a new draft of a published blueprint\ndetach_blueprint_version_component(blueprint_id, revision, body{node}) — Remove a component node from a draft blueprint\nremove_blueprint_version_binding(blueprint_id, revision, body{node, input}) — Unbind an input on a draft blueprint\nremove_blueprint_version_parameter(blueprint_id, revision, body{name}) — Remove a deploy parameter from a draft blueprint\nremove_blueprint_version_volume_allocation(blueprint_id, revision, body{node, volume}) — Remove a volume's storage from a draft blueprint\nreplace_blueprint_version(blueprint_id, revision, body{document, expectedVersion?}) — Replace a draft blueprint's whole document\nset_blueprint_version_binding(blueprint_id, revision, body{node, input, binding}) — Bind an input on a draft blueprint\nset_blueprint_version_component_revision(blueprint_id, revision, body{node, revision}) — Change a node's component revision in a draft\nset_blueprint_version_compute(blueprint_id, revision, body{node, compute}) — Set a node's compute size in a draft blueprint\nset_blueprint_version_description(blueprint_id, revision, body{description}) — Describe a draft blueprint\nset_blueprint_version_parameter(blueprint_id, revision, body{name, parameter}) — Declare a deploy parameter on a draft blueprint\nset_blueprint_version_volume_allocation(blueprint_id, revision, body{node, volume, allocation}) — Allocate storage to a volume in a draft blueprint\nupdate_blueprint(blueprint_id, body{slug}) — Rename a blueprint's slug",
       "inputSchema": {
         "additionalProperties": false,
@@ -2216,6 +2266,63 @@
             "requiredPermission": "billing:read",
             "risk": "READ_ONLY",
             "title": "List usage events"
+          }
+        ],
+        "frontDoor": false,
+        "tier": "READ_ONLY"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the organization's agents: list them, or read one, with what it does, the member who answers for it and whether it is connected. Also says which agent you are, when you act as one. It only reads. To change your own title, use edit_agent.\n\nActions:\nget_agent(agent_id) — Get an agent\nlist_organization_agents(cursor?, limit?, display_name?) — List the organization's agents",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "get_agent",
+              "list_organization_agents"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "description": "The action's arguments, as its line lists them.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "read_agents",
+      "title": "Read the organization's agents",
+      "x-musher": {
+        "actions": [
+          {
+            "apiTag": "agents",
+            "offerings": [
+              "FT-101"
+            ],
+            "operationId": "get_agent",
+            "requiredPermission": "agents:read",
+            "risk": "READ_ONLY",
+            "title": "Get an agent"
+          },
+          {
+            "apiTag": "agents",
+            "offerings": [
+              "FT-101"
+            ],
+            "operationId": "list_organization_agents",
+            "requiredPermission": "agents:read",
+            "risk": "READ_ONLY",
+            "title": "List the organization's agents"
           }
         ],
         "frontDoor": false,
