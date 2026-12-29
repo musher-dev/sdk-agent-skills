@@ -96,8 +96,8 @@ Notes:
 - `exposure` decides which endpoints are reachable from the internet; anything not listed stays private.
 - A volume is billed for as long as it exists. Size it for what the app needs.
 - For more examples (connections to an LLM, organization variables, external nodes, scheduled jobs and webhooks),
-  see https://github.com/musher-dev/specifications/tree/main/specifications/blueprint/v2/examples and
-  https://github.com/musher-dev/specifications/tree/main/specifications/component/v2/examples.
+  see https://specifications.musher.dev/reference/blueprint/v2/examples/ and
+  https://specifications.musher.dev/reference/component/v2/examples/.
 
 ## A component and a blueprint the API accepts
 
