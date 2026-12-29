@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.10](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.9...v0.4.10) (2026-12-29)
+
+
+### Bug Fixes
+
+* **skill:** link the published specification examples ([#63](https://github.com/musher-dev/sdk-agent-skills/issues/63)) ([7af6d14](https://github.com/musher-dev/sdk-agent-skills/commit/7af6d142ed403e6c0d2ba2d1be7c00f1d7e89a07))
+
 ## [0.4.9](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.8...v0.4.9) (2026-12-26)
 
 
