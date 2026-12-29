@@ -1,12 +1,12 @@
 {
-  "commit": "e79b0ebc134e5bad53f50212eed219d32305b66f",
+  "commit": "310e770afe3cce49d896e8f6108ad1e41981d4af",
   "interfaces": [
     {
       "compatibility": "gated",
       "files": [
         {
           "path": "openapi/public.json",
-          "sha256": "3f2e235963c4d2dc1db920fb50ec2132f86ee9cc29251f409499a7c8794709d7"
+          "sha256": "4719ef51306b41e0b22611c16e999ff55196e5ce9173415d10e216990777132e"
         }
       ],
       "format": "openapi",
@@ -61,7 +61,7 @@
       "files": [
         {
           "path": "openapi/backstage.json",
-          "sha256": "1d52313e38624e703d24d25f5c29842c1da91585d2b2a892b22ed36436a97957"
+          "sha256": "9e350391c449b6f3464ae2fcdb408bc0fa26afda43cdc658c6f0a89b31e1e88e"
         }
       ],
       "format": "openapi",
@@ -393,6 +393,14 @@
         {
           "path": "events/desk_register.desk_staffed.v2.schema.json",
           "sha256": "72c9859ace56b03bf2d2eaf09549971156235ec8c075be3db1df2ecf6d2cb2fe"
+        },
+        {
+          "path": "events/desk_register.desk_worklist_claimed.v1.schema.json",
+          "sha256": "d088fa388bc33e5a8e3859cad5ef2a006f3a801a88400ba7296bfc0fcb3b280c"
+        },
+        {
+          "path": "events/desk_register.desk_worklist_released.v1.schema.json",
+          "sha256": "3788bdc8ea7e39bbe7c2cfe62eac22828e6468ae3805702f63dc640c3436b515"
         },
         {
           "path": "events/desk_register.staffing_ended.v1.schema.json",
@@ -1465,7 +1473,7 @@
       "files": [
         {
           "path": "errors/problem-types.json",
-          "sha256": "f0081fcc5a0f6ac9845d99c481ece01f2421bc1fc9b797afcd4b7027013d9995"
+          "sha256": "27eae838391dc8a06cc3c01b6c7395e8c1aac173aafc162918ff2be8e7fa6e9c"
         }
       ],
       "format": "data",
@@ -1657,15 +1665,15 @@
       "files": [
         {
           "path": "spec-schemas/blueprint.json",
-          "sha256": "4b41f9fdfa02d5e81b8cf2a5deccf5a1477a46c73286d088ba0e704d9dc13b50"
+          "sha256": "6805fb3273276e5fea2a2066182fdc88d3d768f930965b0de25c78ac6717dbfc"
         },
         {
           "path": "spec-schemas/component.json",
-          "sha256": "839f722f47a0f020cc6a7e17a3dc57534b81ccb94a7fd304d6ca46045d29bdd5"
+          "sha256": "c8fa28b53f64196caa40f8c80622efed77fc9f7db85191c610e32a5fb1af23e6"
         },
         {
           "path": "spec-schemas/listing.json",
-          "sha256": "be29a57eeee251834fd6f84e2f11690dc90874a28237e5f697a343035caf70f5"
+          "sha256": "f7ef3f1c5bdb9e33d05cf389802fb8dffcecfccf9b048aaeaccdb5a3ebb05eff"
         }
       ],
       "format": "data",
@@ -1676,7 +1684,7 @@
       "files": [
         {
           "path": "spec-conformance/console-render-cases.json",
-          "sha256": "a7c431a0baeddd2ff18cf1f60360ce455d3f086ce6bbf29577498fd43403c4a2"
+          "sha256": "62759d04d3f76b3e0c9dc95d6c1130041b8e77150b495808cb0defa175fd7809"
         }
       ],
       "format": "data",
@@ -1702,7 +1710,7 @@
         },
         {
           "path": "code-inventory/agent_roster.json",
-          "sha256": "1d44382ddd195d2a73ce019e10d2ef9e51634b4c0d784dc401b02cba9d479dbe"
+          "sha256": "9f595175692cf7c412b67c691c4e69f35dcb5ecb4d7484d9baf5a25b979646f5"
         },
         {
           "path": "code-inventory/agent_runtime.json",
@@ -1714,7 +1722,7 @@
         },
         {
           "path": "code-inventory/audit_trail.json",
-          "sha256": "65f44bef8db6b1b61388021631a37d016c8b7ce7adefe743bcc76fdbe4dd1432"
+          "sha256": "56125d4990375149c6e03304c755db37e143d026b4248b0ccfe66b122bec4968"
         },
         {
           "path": "code-inventory/billing_ledger.json",
@@ -1738,7 +1746,7 @@
         },
         {
           "path": "code-inventory/composition.json",
-          "sha256": "cbf746c7ed2445e29bcc99009dc2805d3df8ce544d5df23a9df0b98bfbca5e73"
+          "sha256": "841b616040ca677d8accf6cc22370f6abd88e621695e11e7d4782f4d885807db"
         },
         {
           "path": "code-inventory/compute_offering.json",
@@ -1762,7 +1770,7 @@
         },
         {
           "path": "code-inventory/desk_register.json",
-          "sha256": "1868335ab70108f499cec4bd4306fba95d6b3fb1d564a48ec92e70ff1bb1d68e"
+          "sha256": "6062c00c6348db8f8f654cd1bc63390e65fc77b46c8145d7734b6b52641b76f8"
         },
         {
           "path": "code-inventory/directory.json",
@@ -1870,7 +1878,7 @@
         },
         {
           "path": "code-inventory/sign_on.json",
-          "sha256": "3c9e647dc08efc1262d2d0218afaf97004f5cf24f56af1ecdc6074021d36ad0c"
+          "sha256": "bac590044df60f0e580059ec1005242d195d3b33ee292a5be6f3007ed9896a20"
         },
         {
           "path": "code-inventory/site_register.json",
@@ -1937,7 +1945,7 @@
         },
         {
           "path": "handlings/agent_roster.json",
-          "sha256": "fc3974de88c5e4fb7bb6cf0bce71a243bab86c310da57b74807081ec38851389"
+          "sha256": "a0e56cf40a3e03a710612949e31d6d5a40bbe04c83ce793306a94a112213e351"
         },
         {
           "path": "handlings/agent_runtime.json",
@@ -1993,7 +2001,7 @@
         },
         {
           "path": "handlings/desk_register.json",
-          "sha256": "decb58d53529db2401c9fda27ff83e0870084b590a77bc758237173e569a8598"
+          "sha256": "3749bb711f42644cbaf6fad3d5b5b321891b32f4fdef43e5cf9248e0edee8c02"
         },
         {
           "path": "handlings/directory.json",
@@ -2105,7 +2113,7 @@
         },
         {
           "path": "handlings/sign_on.json",
-          "sha256": "afa6c78de7f6af3cbc0bc5299625f80dc4a205adce20d521a26883e7acc81335"
+          "sha256": "9a177356e33ee4826e17636cc4efbdf0241f7bfa97d57b89d1d003e2391aa63a"
         },
         {
           "path": "handlings/site_register.json",
@@ -2168,7 +2176,7 @@
       "files": [
         {
           "path": "runtime-settings/settings.json",
-          "sha256": "2ebe6d88d9bcaa7751d64e945dce5f01813486b4491e756bb92d64a7ace44fd4"
+          "sha256": "9090475fc387ba60d04f7d6ce806eb6c5c8ea6c66c3e7006e35116ba268daa5b"
         },
         {
           "path": "runtime-settings/settings.v1.schema.json",
@@ -2677,6 +2685,10 @@
           "sha256": "7753566d9afe2efefd4515f4dffd98479c8116a818e0882c4a4e7a49121d64be"
         },
         {
+          "path": "release-notes/a-desks-worklist-can-be-claimed.md",
+          "sha256": "30893c4920cbd2f8fc3687c47e361bbf41093e39501d76c19e416f660a909c3d"
+        },
+        {
           "path": "release-notes/a-disabled-model-provider-takes-no-new-account.md",
           "sha256": "2e804d060aed42ff51b77c258f297ae1661ee8157412efe34a57d246222f73f3"
         },
@@ -2827,6 +2839,10 @@
         {
           "path": "release-notes/a-provided-database-connection-resolves.md",
           "sha256": "323ebe7e8c713c00c2087f8e3630b0834db246a0031777d86bd143f3370340e6"
+        },
+        {
+          "path": "release-notes/a-provider-sign-in-belongs-to-the-browser-that-started-it.md",
+          "sha256": "c18f1421ada4690fcf5648f751dbd852d3e0f15a983439b4c39b521f8702ec8c"
         },
         {
           "path": "release-notes/a-public-url-serves-only-from-a-ready-replica.md",
@@ -3125,6 +3141,10 @@
           "sha256": "f6dacc1e9a4f0daf3837b28924b8cf7028610637a45c4864833e1a88a9bbb4ec"
         },
         {
+          "path": "release-notes/an-mcp-call-is-checked-within-bounds.md",
+          "sha256": "0d63f76272e290cd674b2c1b7f0e447ed14edd1201da787f586e2059ec6cb7db"
+        },
+        {
           "path": "release-notes/an-organization-api-key-deploys-as-its-creator.md",
           "sha256": "e7af23a2fbb027083238a6a509b39e90afb7a3150abb3fe6a75699b992be3557"
         },
@@ -3347,6 +3367,10 @@
         {
           "path": "release-notes/compute-bills-the-replicas-running.md",
           "sha256": "079b3a378484c19f717d93c71ff3b28456c40dfdddbc5cfbce7e601a2f871540"
+        },
+        {
+          "path": "release-notes/connect-a-mysql-database.md",
+          "sha256": "828139b63a17ffa08ac725a0e5fed0b642dbfd49e403a57e4e3e93371e3e3433"
         },
         {
           "path": "release-notes/connected-clients-say-who-revoked-them.md",
@@ -4188,6 +4212,14 @@
           "sha256": "8ad4c0b230d4ebd54f67a321b51ca0359af5b6f7d778e2b6eef66f1dd136109c"
         },
         {
+          "path": "breaking-changes/3513.toml",
+          "sha256": "4929773fa96a56c85b222765db5a53f1f16d6e745376b2bbaed38467a564d3b2"
+        },
+        {
+          "path": "breaking-changes/3537.toml",
+          "sha256": "f1eb1cf6e12c4759411bd80fcc12ea25205e1f9937a569fd6594640f51e20248"
+        },
+        {
           "path": "breaking-changes/breaking-change.schema.json",
           "sha256": "48a14816a305500fb4585959f990832dcd9412a02e765092b7f473b7c6f6fff7"
         }
@@ -4332,7 +4364,7 @@
         },
         {
           "path": "docs/engineering/reference/background-workers/assistance/+page.md",
-          "sha256": "ba8dc9cca506dcb3b78ba04233bb1b2dbf4dbb4b834a3519b27a00535ff7cc1f"
+          "sha256": "769ec20e7147531e791b2fb91a631ab4283b6876a12eb5039b04fb0e16a72e57"
         },
         {
           "path": "docs/engineering/reference/background-workers/billing-metering-spend/+page.md",
@@ -4468,7 +4500,7 @@
         },
         {
           "path": "docs/product/errors/catalog.json",
-          "sha256": "f4ea73a141a1ab6c02d272540dc90b5921303398331691d9e6f25cdc1834ac23"
+          "sha256": "d994f64f75973673ffa32da4d9f9d8031d0fd1dcfc5c9a9b38e1c1fa89515d47"
         },
         {
           "path": "docs/product/errors/renames.json",
@@ -4480,7 +4512,7 @@
         },
         {
           "path": "docs/product/reference/component-spec/+page.svelte",
-          "sha256": "0f10102cb832e169429f81ac04f8c85f60c52432ac35061c43e0188a7065725a"
+          "sha256": "17279683cf24ef6fd60adba368b5462f9c496f0de869c84c490e0dcd59634e71"
         },
         {
           "path": "docs/product/reference/inference-api/+page.svelte",
@@ -4498,13 +4530,13 @@
   "output": "contracts",
   "released_with": [
     {
-      "digest": "sha256:978e9eb9c2880363c65ad601caa3818b3e771b70d9c79f3f7088643676b62f0c",
-      "location": "ghcr.io/musher-dev/platform-api:54.2.1",
+      "digest": "sha256:9fed79ca2440553ff16dc7d05602af7146537f2697cafcad27e6e5965a03a788",
+      "location": "ghcr.io/musher-dev/platform-api:56.1.0",
       "output": "image"
     }
   ],
   "repository": "platform-api",
   "schema_version": 1,
-  "tag": "v54.2.1",
-  "version": "54.2.1"
+  "tag": "v56.1.0",
+  "version": "56.1.0"
 }
