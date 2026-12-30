@@ -1,12 +1,12 @@
 {
-  "commit": "310e770afe3cce49d896e8f6108ad1e41981d4af",
+  "commit": "1f494ff6c75a61154784e16873fc9f0de4ef7b3f",
   "interfaces": [
     {
       "compatibility": "gated",
       "files": [
         {
           "path": "openapi/public.json",
-          "sha256": "4719ef51306b41e0b22611c16e999ff55196e5ce9173415d10e216990777132e"
+          "sha256": "b4bdcb66faae908e5403c2465fb4ebfe16dd8b891ce71a2c4d57bf15acb78560"
         }
       ],
       "format": "openapi",
@@ -17,7 +17,7 @@
       "files": [
         {
           "path": "openapi/host-agent.json",
-          "sha256": "79298d6505a2b828eb7e8505f1dee1bc0fc196095d0aab2d1b1529b6b7dade8d"
+          "sha256": "c63908ca188e5e0dbf14a979390b114c7c7771665582aa576fd397f3d455c8d6"
         }
       ],
       "format": "openapi",
@@ -1458,11 +1458,11 @@
       "files": [
         {
           "path": "env/platform-api.env.schema.json",
-          "sha256": "05241921d0a30ca6283914e2689949d3398b7c412684813809ad03b50e4cbf67"
+          "sha256": "688d6c473723bc41ed5d4d68fb26e90eb61355414b48dba3c3ef472c1c7df1dc"
         },
         {
           "path": "env.schema.yaml",
-          "sha256": "8375f5a15d4b1f5017cd0a89624eed671863b13c3cae99d0d188ec84c2e4024b"
+          "sha256": "fcbc961414e4bdb1d0ac7feb9a7ed0c2f65d968145ff7db3d11dd3b15bc9eb08"
         }
       ],
       "format": "env-schema",
@@ -1473,7 +1473,7 @@
       "files": [
         {
           "path": "errors/problem-types.json",
-          "sha256": "27eae838391dc8a06cc3c01b6c7395e8c1aac173aafc162918ff2be8e7fa6e9c"
+          "sha256": "e7e4ea0a162363015b3ece6c84584b897ef7607efe851cabb752b87266d6f97b"
         }
       ],
       "format": "data",
@@ -1488,7 +1488,7 @@
         },
         {
           "path": "mcp/tools.json",
-          "sha256": "e1c064262a4424e23ae680000fc9ea934c46b48078193006e786faaf2e639e69"
+          "sha256": "5123a89527df44e4937534509463958ff3c96e1ac6a0b409432611baf79c564e"
         },
         {
           "path": "mcp/tools.schema.json",
@@ -1664,6 +1664,10 @@
       "compatibility": "lockstep",
       "files": [
         {
+          "path": "spec-schemas/agent.json",
+          "sha256": "fc232e0b11efee61c1339f99d6dd183d0e02597d281c22896cabf99dc428ec82"
+        },
+        {
           "path": "spec-schemas/blueprint.json",
           "sha256": "6805fb3273276e5fea2a2066182fdc88d3d768f930965b0de25c78ac6717dbfc"
         },
@@ -1710,15 +1714,15 @@
         },
         {
           "path": "code-inventory/agent_roster.json",
-          "sha256": "9f595175692cf7c412b67c691c4e69f35dcb5ecb4d7484d9baf5a25b979646f5"
+          "sha256": "aeb96f3b72d9bd80ae4f7ea8725032449063a7a27eb8b41ed41ab1326c5666cc"
         },
         {
           "path": "code-inventory/agent_runtime.json",
-          "sha256": "f331705397f896b5e6ef5eb30712f518c59a8058aa36708443256b42da6f0f9f"
+          "sha256": "d8ba2e77b71af4de4b6968a849b6afbb0a50d695f30304977410583f40a4eccd"
         },
         {
           "path": "code-inventory/assistant_guidance.json",
-          "sha256": "900d3ea048788bedb3ad3a76e30ff3ca7c1ea3b964f18f7dc6b0475ee8889ac4"
+          "sha256": "a99a1ca54a7680af9c8d335cb92e00b5990a1d39f97a7fe1d17cb1b3662c4f4b"
         },
         {
           "path": "code-inventory/audit_trail.json",
@@ -1730,11 +1734,11 @@
         },
         {
           "path": "code-inventory/catalog.json",
-          "sha256": "bec012758ff2e7a92025ca0236a350f12fec4a31ac7115c4f949299cbdc545cf"
+          "sha256": "ce7c8b9661cf4c1e35519a43d9b1cabfade9562533bb7cee77ea116b010cc2c9"
         },
         {
           "path": "code-inventory/client_access.json",
-          "sha256": "cd3f160cadd8a401d11b82f1c0de31f59a00ef5e9fc04f7ff6cc19317354084e"
+          "sha256": "7bf9c61a01318441ef63e188e5e479ab8a6839202ff2f787c34591c2ae5e1774"
         },
         {
           "path": "code-inventory/code-inventory.v2.schema.json",
@@ -1770,7 +1774,7 @@
         },
         {
           "path": "code-inventory/desk_register.json",
-          "sha256": "6062c00c6348db8f8f654cd1bc63390e65fc77b46c8145d7734b6b52641b76f8"
+          "sha256": "612bf43d212f4af46dfb08480f06a9d2891f6947cf5d8b5d8712eb79a134f488"
         },
         {
           "path": "code-inventory/directory.json",
@@ -1870,7 +1874,7 @@
         },
         {
           "path": "code-inventory/rollout.json",
-          "sha256": "84bbf0f9d2c4441432f0f0da2d89c5cefd4fe43196be097896c4ca5fcfe2a417"
+          "sha256": "754758adb2faa6a451f42391613ca632731daedb6299e395dfef3a5b47613d09"
         },
         {
           "path": "code-inventory/runtime_settings.json",
@@ -1894,11 +1898,11 @@
         },
         {
           "path": "code-inventory/task_docket.json",
-          "sha256": "97ba9698d45d0c05e867f54b5e8ec44b75b827cabb3c6b9f97cf6f7eae1e130f"
+          "sha256": "6c6cd2cf6d56a44fb449051e24713331f8d1e55081be9fb1fa26d7f849e631ba"
         },
         {
           "path": "code-inventory/tool_execution.json",
-          "sha256": "19023aabeab3ff62b2f9bb32e6fd63e843832675631ffaa7cebb05b09242924a"
+          "sha256": "b69139447b31fb8ba32945d6af59298fbc054e4559d2affbc3af6f86c55b32a0"
         },
         {
           "path": "code-inventory/transcript.json",
@@ -1926,7 +1930,7 @@
         },
         {
           "path": "code-inventory/workload_runtime.json",
-          "sha256": "51cb05746ffd75698a12fea395f7051ef5365803ea8bb59ccda4df4cc7d0da1e"
+          "sha256": "c61d992c1e3b4732934282833494cb191be4a4deb184bdb77b5160362e35f871"
         },
         {
           "path": "code-inventory/workload_telemetry.json",
@@ -1945,7 +1949,7 @@
         },
         {
           "path": "handlings/agent_roster.json",
-          "sha256": "a0e56cf40a3e03a710612949e31d6d5a40bbe04c83ce793306a94a112213e351"
+          "sha256": "b97e080dc221e4518977ddeae3e8d7f680c2cd9819047a79158d360fea763474"
         },
         {
           "path": "handlings/agent_runtime.json",
@@ -1953,7 +1957,7 @@
         },
         {
           "path": "handlings/assistant_guidance.json",
-          "sha256": "5c4dc1dcd79f08e0271191efa18121feab16ba06fccbec30530c3849f16c4711"
+          "sha256": "90b51c55dbd9bd662962099e0612514cf32c46c0cc4e7fd78e11b96e79fad2ba"
         },
         {
           "path": "handlings/audit_trail.json",
@@ -1969,7 +1973,7 @@
         },
         {
           "path": "handlings/client_access.json",
-          "sha256": "965f478f172432fafd24e80c043c9c2fe2b4efa17d8c3c8a8312f936766a50d4"
+          "sha256": "5c312a1e2c287170317154da28562f2cf12f01b96edcbe0172ddcd1aef7e9124"
         },
         {
           "path": "handlings/codebase_register.json",
@@ -2001,7 +2005,7 @@
         },
         {
           "path": "handlings/desk_register.json",
-          "sha256": "3749bb711f42644cbaf6fad3d5b5b321891b32f4fdef43e5cf9248e0edee8c02"
+          "sha256": "6066de092a039f12b0c4cbd343cc2b5faf5c179e9ad1192c853e5775215862e4"
         },
         {
           "path": "handlings/directory.json",
@@ -2133,7 +2137,7 @@
         },
         {
           "path": "handlings/tool_execution.json",
-          "sha256": "ff5570ece12c2df584cda4c84f710cf29683ced777d613a88112097af3d59374"
+          "sha256": "86cced2961c619a150ee0aba2a655e3d033d14f1055845ee872e5f8a13b547ee"
         },
         {
           "path": "handlings/transcript.json",
@@ -2161,7 +2165,7 @@
         },
         {
           "path": "handlings/workload_runtime.json",
-          "sha256": "38abb358ec60470fee8a72a26041b4b988e033e12068462b9b1e977c89e53239"
+          "sha256": "13e18375ea3b69e3ef2af76d3964b38b6debf5fbe5946df28e325eff5bbb57d3"
         },
         {
           "path": "handlings/workload_telemetry.json",
@@ -2176,7 +2180,7 @@
       "files": [
         {
           "path": "runtime-settings/settings.json",
-          "sha256": "9090475fc387ba60d04f7d6ce806eb6c5c8ea6c66c3e7006e35116ba268daa5b"
+          "sha256": "fb7cfe035ed5ecc0671f91a3546d6f663b498aca20b02606e078d01c4687d57a"
         },
         {
           "path": "runtime-settings/settings.v1.schema.json",
@@ -2857,6 +2861,10 @@
           "sha256": "5e186a54c9c5e25e5a2fea4ae4d6d3459cff79e9ece73f5f37b2ca5792be9753"
         },
         {
+          "path": "release-notes/a-refused-document-is-checked-within-its-limits.md",
+          "sha256": "e05a62a7d69bbd7c810e98ffd488e5fbc923d95ed466b858befba2fd3c3a4ca3"
+        },
+        {
           "path": "release-notes/a-region-audit-line-keeps-who-did-what.md",
           "sha256": "e4206947fd538c5467dabce3994de4b80956c4993a636bb85d264f186641f39a"
         },
@@ -3097,12 +3105,28 @@
           "sha256": "d3e2da944cf4f4f5b15da5284bc08612eef4cc971c42fad76c01f09061786715"
         },
         {
+          "path": "release-notes/an-agent-is-known-again-by-its-slug.md",
+          "sha256": "4e0566e32a953a7cff0dc119968d0c2e57d523ee98cafb5b10d9610512792150"
+        },
+        {
+          "path": "release-notes/an-agent-on-codex-says-how-it-is.md",
+          "sha256": "ac42dcbbf5b22471dc02672867bd161981d140d1d4955dbb4e17e7fdc0802163"
+        },
+        {
           "path": "release-notes/an-agent-reads-back-the-viewers-uploads-and-requests-it-changed.md",
           "sha256": "099f972b424015fbf0296ba4f811bc138c17bd85147550e339be2fd76986b447"
         },
         {
+          "path": "release-notes/an-agent-says-what-it-reaches-over-mcp.md",
+          "sha256": "eaff1d907f43d6b0c6fd2f8e6b79a4ebe1594307066bc37a782246e52fea33a6"
+        },
+        {
           "path": "release-notes/an-agent-sends-feedback-only-when-you-ask-or-agree.md",
           "sha256": "23d96bab6980b09d34f3d8126251ced8c8ea9fee6d955a368d316d85de4d75c3"
+        },
+        {
+          "path": "release-notes/an-agent-sends-the-agent-yaml-it-runs-with.md",
+          "sha256": "8fb3dfef3e0cbcb0bbff3ddc86e9316fc675d905d91a7324468f6aaf67c43c34"
         },
         {
           "path": "release-notes/an-agent-signs-itself-in-and-acts-as-itself.md",
@@ -3119,6 +3143,10 @@
         {
           "path": "release-notes/an-agents-key-may-name-no-app-to-deploy.md",
           "sha256": "b791c287863b160dfde61d0c0275d2b077f04b6def3f0067a15cd22c1c8525fe"
+        },
+        {
+          "path": "release-notes/an-agents-spec-can-be-moved-from-its-file-into-musher.md",
+          "sha256": "972e1df69ab0ff58982a672c840451ee156818539c20af1e1ca2d53acd904aae"
         },
         {
           "path": "release-notes/an-agents-sponsor-can-watch-its-computer.md",
@@ -3673,6 +3701,10 @@
           "sha256": "cd99059286352cb467864fc8ade467b8ed90e3c3392e1403fba3f46d82285209"
         },
         {
+          "path": "release-notes/large-mcp-calls-wait-only-behind-other-callers.md",
+          "sha256": "54cf132089a194530458ae135cd99204cacf43283c71c9390e0185d3fc3d786b"
+        },
+        {
           "path": "release-notes/latitude-sh-hosts-a-regions-gateways-and-storage.md",
           "sha256": "eafdac930e805a16033f0a0b9a14c0feee78354371526bd0a83048ef06f14ac7"
         },
@@ -3875,6 +3907,10 @@
         {
           "path": "release-notes/see-which-api-keys-stopped-and-why.md",
           "sha256": "20307b4ec57db061b187f1a8fc7776251864b57f5ce2e018f3a8777b6a1fac13"
+        },
+        {
+          "path": "release-notes/send-the-changes-of-a-claimed-worklist.md",
+          "sha256": "2a7dfcbdcaed19d923bee2d2a6d65b222c724f0f8cd805e8fdbf62919e20cfac"
         },
         {
           "path": "release-notes/sign-up-takes-where-the-visitor-came-from.md",
@@ -4320,7 +4356,7 @@
         },
         {
           "path": "docs/engineering/how-to/review-assistant-conversation/+page.md",
-          "sha256": "0c4352707adf5aade1757be62c4626ddef2b23bbbce235fc4956cdb136672215"
+          "sha256": "23a5a3b7abf024a215410a16175a6ba46bb59aebac79e4b88cbb22ccd4f6fbc8"
         },
         {
           "path": "docs/engineering/how-to/update-the-fleet-one-host-at-a-time/+page.md",
@@ -4364,7 +4400,7 @@
         },
         {
           "path": "docs/engineering/reference/background-workers/assistance/+page.md",
-          "sha256": "769ec20e7147531e791b2fb91a631ab4283b6876a12eb5039b04fb0e16a72e57"
+          "sha256": "dae3d3e7332f731b9e7dd0b35d473e0199b30c52a444acd72b49ec16075698aa"
         },
         {
           "path": "docs/engineering/reference/background-workers/billing-metering-spend/+page.md",
@@ -4500,7 +4536,7 @@
         },
         {
           "path": "docs/product/errors/catalog.json",
-          "sha256": "d994f64f75973673ffa32da4d9f9d8031d0fd1dcfc5c9a9b38e1c1fa89515d47"
+          "sha256": "c9d5237e75c245d4306af76a690dc6da387eb02d5f6df8267be5627d74274e91"
         },
         {
           "path": "docs/product/errors/renames.json",
@@ -4530,13 +4566,13 @@
   "output": "contracts",
   "released_with": [
     {
-      "digest": "sha256:9fed79ca2440553ff16dc7d05602af7146537f2697cafcad27e6e5965a03a788",
-      "location": "ghcr.io/musher-dev/platform-api:56.1.0",
+      "digest": "sha256:cbd35a979596780cc23633fff9e67b4d9ca22ea3c6275270811bb4e19d0eedba",
+      "location": "ghcr.io/musher-dev/platform-api:56.8.0",
       "output": "image"
     }
   ],
   "repository": "platform-api",
   "schema_version": 1,
-  "tag": "v56.1.0",
-  "version": "56.1.0"
+  "tag": "v56.8.0",
+  "version": "56.8.0"
 }

@@ -565,13 +565,14 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Change an agent's title, the line telling people what it does. An agent acting as itself changes its own; its sponsor and admins change it in the Console too. A name is a person's to change. First find the agent's id with read_agents.\n\nActions:\nchange_agent(agent_id, body{title?, displayName?}) — Change an agent's title",
+      "description": "Change an agent's title, the line telling people what it does. An agent acting as itself changes its own; its sponsor and admins change it in the Console too. A name is a person's to change. First find the agent's id with read_agents.\n\nActions:\nchange_agent(agent_id, body{title?, displayName?}) — Change an agent's title\nreport_agent_access(body{services, suggestions?}) — Report what you reach, as an agent",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "action": {
             "enum": [
-              "change_agent"
+              "change_agent",
+              "report_agent_access"
             ],
             "type": "string"
           },
@@ -602,6 +603,17 @@
             "requiredPermission": "agents:read",
             "risk": "BENIGN_WRITE",
             "title": "Change an agent's title"
+          },
+          {
+            "apiTag": "agents",
+            "offerings": [
+              "FT-101",
+              "FT-107"
+            ],
+            "operationId": "report_agent_access",
+            "requiredPermission": null,
+            "risk": "BENIGN_WRITE",
+            "title": "Report what you reach, as an agent"
           }
         ],
         "frontDoor": false,
@@ -2279,7 +2291,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Read the organization's agents: list them, or read one, with what it does, the member who answers for it and whether it is connected. Also says which agent you are, when you act as one. It only reads. To change your own title, use edit_agent.\n\nActions:\nget_agent(agent_id) — Get an agent\nlist_organization_agents(cursor?, limit?, display_name?) — List the organization's agents",
+      "description": "Read the organization's agents: list them, or read one, with what it does, the member who answers for it and whether it is connected. Also says which agent you are, when you act as one. It only reads. To change your own title, use edit_agent.\n\nActions:\nget_agent(agent_id) — Get an agent\nlist_organization_agents(cursor?, limit?, display_name?, slug?) — List the organization's agents",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
