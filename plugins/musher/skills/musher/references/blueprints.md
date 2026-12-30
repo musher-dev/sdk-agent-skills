@@ -20,13 +20,20 @@ example.
 
 ## Schemas
 
-| Family | Schema (follows the latest v2 release) | Versions |
+| Document | Schema (follows the newest v2 release) | Every release |
 | --- | --- | --- |
 | Component | https://specifications.musher.dev/component/v2/component.schema.json | https://specifications.musher.dev/component/versions.json |
 | Blueprint | https://specifications.musher.dev/blueprint/v2/blueprint.schema.json | https://specifications.musher.dev/blueprint/versions.json |
 
-To pin a release, use the exact path, for example `…/blueprint/v2.3.0/blueprint.schema.json`. The index of every
-family is https://specifications.musher.dev/catalog.json.
+To pin a release, copy its `url` from `versions.json`; the bytes there never change, and `sha256` beside it is their
+digest. Never build the address from a version: its form has changed between releases. This prints the newest release's:
+
+```bash
+curl -s https://specifications.musher.dev/blueprint/versions.json | jq -r '.latest as $v | .versions[] | select(.version == $v) | .url'
+```
+
+A release's version is not the document's `specVersion`, which is `v2`. Every published schema is listed in
+https://specifications.musher.dev/catalog.json.
 
 ## A minimal component
 
