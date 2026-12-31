@@ -565,7 +565,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Change an agent's title, the line telling people what it does. An agent acting as itself changes its own; its sponsor and admins change it in the Console too. A name is a person's to change. First find the agent's id with read_agents.\n\nActions:\nchange_agent(agent_id, body{title?, displayName?}) — Change an agent's title\nreport_agent_access(body{services, suggestions?}) — Report what you reach, as an agent",
+      "description": "Change an agent's title, the line telling people what it does. An agent acting as itself changes its own; its sponsor and admins change it in the Console too. A name or a picture is a person's to change: leave displayName and profileImageFileId out. Null removes the picture, so a call that sends a null profileImageFileId is refused too. First find the agent's id with read_agents.\n\nActions:\nchange_agent(agent_id, body{title?, displayName?, profileImageFileId?}) — Change an agent's title\nreport_agent_access(body{services, suggestions?}) — Report what you reach, as an agent",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

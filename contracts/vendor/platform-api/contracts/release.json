@@ -1,12 +1,12 @@
 {
-  "commit": "1f494ff6c75a61154784e16873fc9f0de4ef7b3f",
+  "commit": "308a37989b7f7b6ac55342da20ba7718b39ed5a6",
   "interfaces": [
     {
       "compatibility": "gated",
       "files": [
         {
           "path": "openapi/public.json",
-          "sha256": "b4bdcb66faae908e5403c2465fb4ebfe16dd8b891ce71a2c4d57bf15acb78560"
+          "sha256": "29a78f9b58c8645cafc6509c886dbed4fe4855a2e310fc1bc8016d2ca12bfffc"
         }
       ],
       "format": "openapi",
@@ -61,7 +61,7 @@
       "files": [
         {
           "path": "openapi/backstage.json",
-          "sha256": "9e350391c449b6f3464ae2fcdb408bc0fa26afda43cdc658c6f0a89b31e1e88e"
+          "sha256": "eb7b87166687d08312713b3f2d7b5988fe84ca39449f3ba03b1190d0ccf9cccc"
         }
       ],
       "format": "openapi",
@@ -725,6 +725,10 @@
         {
           "path": "events/model_catalog.ai_model_activated.v1.schema.json",
           "sha256": "a934a92a0afc6d9d5df1ff3688a2eb8dbb5f40e068317547408720d79c25f0ad"
+        },
+        {
+          "path": "events/model_catalog.ai_model_capabilities_revised.v1.schema.json",
+          "sha256": "163d017ae9520e597b02de099fac510ee4c9083eee3961f6f7dc3502f02589f0"
         },
         {
           "path": "events/model_catalog.ai_model_deprecated.v1.schema.json",
@@ -1488,7 +1492,7 @@
         },
         {
           "path": "mcp/tools.json",
-          "sha256": "5123a89527df44e4937534509463958ff3c96e1ac6a0b409432611baf79c564e"
+          "sha256": "0b05c088699e7c8c2666ec33ad3f307142c70db3bd7688ef36008b7f5cf63d05"
         },
         {
           "path": "mcp/tools.schema.json",
@@ -1714,7 +1718,7 @@
         },
         {
           "path": "code-inventory/agent_roster.json",
-          "sha256": "aeb96f3b72d9bd80ae4f7ea8725032449063a7a27eb8b41ed41ab1326c5666cc"
+          "sha256": "d2c7ed2dfbc6b9ccda1ef34dea5e5fd7bc614dcbd8cb9f9e2136f9ee2b7d8886"
         },
         {
           "path": "code-inventory/agent_runtime.json",
@@ -1726,7 +1730,7 @@
         },
         {
           "path": "code-inventory/audit_trail.json",
-          "sha256": "56125d4990375149c6e03304c755db37e143d026b4248b0ccfe66b122bec4968"
+          "sha256": "f235326322645d9b95848bd02bb2282221a631bae7a22badbb01e3c842987245"
         },
         {
           "path": "code-inventory/billing_ledger.json",
@@ -1738,7 +1742,7 @@
         },
         {
           "path": "code-inventory/client_access.json",
-          "sha256": "7bf9c61a01318441ef63e188e5e479ab8a6839202ff2f787c34591c2ae5e1774"
+          "sha256": "dcb5482c1e06665b13ddf484b7ab65bb55def387c441d88cd03c141ef99506b7"
         },
         {
           "path": "code-inventory/code-inventory.v2.schema.json",
@@ -1750,7 +1754,7 @@
         },
         {
           "path": "code-inventory/composition.json",
-          "sha256": "841b616040ca677d8accf6cc22370f6abd88e621695e11e7d4782f4d885807db"
+          "sha256": "21499153514a4aaabe94d42d209dd0b2848a6578dc5eaf209971a70342b5bbe1"
         },
         {
           "path": "code-inventory/compute_offering.json",
@@ -1834,7 +1838,7 @@
         },
         {
           "path": "code-inventory/model_catalog.json",
-          "sha256": "9e940888592e4fd946e182ee9e967467c00d219abd4a826701e0f576187872c3"
+          "sha256": "ca075e3d6f8d9cf66dfe803abc035d62360691f0aabb700beaf67600fed4d9c4"
         },
         {
           "path": "code-inventory/model_gateway.json",
@@ -1874,7 +1878,7 @@
         },
         {
           "path": "code-inventory/rollout.json",
-          "sha256": "754758adb2faa6a451f42391613ca632731daedb6299e395dfef3a5b47613d09"
+          "sha256": "9c8ea8e7ad2b80b3a445a641962bbdbdd9b6bbb014ba77a08f15151f0b04f261"
         },
         {
           "path": "code-inventory/runtime_settings.json",
@@ -1910,7 +1914,7 @@
         },
         {
           "path": "code-inventory/uploaded_file.json",
-          "sha256": "01bff6f60b337719966528da15154b45f93739fa2f37c65707736b028fa4cfb9"
+          "sha256": "c65ebbf3fb67dc4e6cfb5e9f239c6d48a29bea8ee3e7067d40865811dd0c1e4f"
         },
         {
           "path": "code-inventory/viewer_access.json",
@@ -1949,7 +1953,7 @@
         },
         {
           "path": "handlings/agent_roster.json",
-          "sha256": "b97e080dc221e4518977ddeae3e8d7f680c2cd9819047a79158d360fea763474"
+          "sha256": "5988f9a570a5d9d0b2aeab67aa11fda46d88b6de1ba05ffc9c5bf1c135ab7460"
         },
         {
           "path": "handlings/agent_runtime.json",
@@ -2069,7 +2073,7 @@
         },
         {
           "path": "handlings/model_catalog.json",
-          "sha256": "c31dc814c5e6265a8ff52deb16dcd5c574e6275cfaa131c9bf37c6b93647a5db"
+          "sha256": "d46a551c280aa12f201ebf180b3a5cfe800e9d85a1a6cc64b94298a8cde3c921"
         },
         {
           "path": "handlings/model_gateway.json",
@@ -2109,7 +2113,7 @@
         },
         {
           "path": "handlings/rollout.json",
-          "sha256": "057a458a6ebdbc55a800b552fad6c933562a37fad5dd15d2ed98f156ae4004f5"
+          "sha256": "df48b8abbf9a306f0c08330d098be7b05127f796a299a83dea70d89b9b2be3d0"
         },
         {
           "path": "handlings/runtime_settings.json",
@@ -2145,7 +2149,7 @@
         },
         {
           "path": "handlings/uploaded_file.json",
-          "sha256": "4037289fe5e51c5e032ab719271ebb2b60d80d82322d2b14a2ae75447d91334e"
+          "sha256": "1c7e754580a0ddceaa23a32b0f613e18cf3c1efc866597e9790fcdb752cfc4e1"
         },
         {
           "path": "handlings/viewer_access.json",
@@ -2180,7 +2184,7 @@
       "files": [
         {
           "path": "runtime-settings/settings.json",
-          "sha256": "fb7cfe035ed5ecc0671f91a3546d6f663b498aca20b02606e078d01c4687d57a"
+          "sha256": "049b530ac4d14b3e5180596a697234c59c439c3a8ad241359ec988ad6ad7d78c"
         },
         {
           "path": "runtime-settings/settings.v1.schema.json",
@@ -2741,6 +2745,10 @@
           "sha256": "755e1ec5c5cd159e9214ee5409925eb8d7dd4bdb36074ee99a829b8c1d1f0090"
         },
         {
+          "path": "release-notes/a-hosted-agent-says-what-it-reaches-and-its-credentials-are-compared.md",
+          "sha256": "682c8275b9548db71fe7aabc9a342c08d5ab4f900c0c6a2b730a523042a25794"
+        },
+        {
           "path": "release-notes/a-hosted-agents-access-reaches-it-and-each-change-restarts-it.md",
           "sha256": "0119afca93aa18d7ee84c0b11195cd2de55bebedd8371ccec697730d20cf89f4"
         },
@@ -2809,6 +2817,10 @@
           "sha256": "a18021ae1dc7be5aba5599f571feab63ed5c6f4c073ac488bd6b968a9a249273"
         },
         {
+          "path": "release-notes/a-number-no-spec-may-hold-is-refused-in-json-too.md",
+          "sha256": "2cf85773bce23c74e0ec7c023ca6000f23342a8f9464e1c82239cab2c7e4bc0e"
+        },
+        {
           "path": "release-notes/a-part-stranded-without-its-disk-can-be-placed-again.md",
           "sha256": "7892ea00ed9371b08ee41971bcdc43412e1bf890b72ca59f6c3cc1350a4bf084"
         },
@@ -2823,6 +2835,10 @@
         {
           "path": "release-notes/a-person-signs-the-musher-cli-in-with-their-browser.md",
           "sha256": "6d9e291272f2b54ea7d038ff4e806fccff586d5c91b3dff1d807bf7bdfb1eb0d"
+        },
+        {
+          "path": "release-notes/a-person-writes-and-publishes-an-agents-spec-in-musher.md",
+          "sha256": "e4af4d9ed81753e2d926c3ab25d64b523bded6d377923a20467f6ce6f2e7d2c8"
         },
         {
           "path": "release-notes/a-plan-change-applies-once-it-is-paid.md",
@@ -2855,6 +2871,10 @@
         {
           "path": "release-notes/a-quarantined-image-is-refused-everywhere.md",
           "sha256": "1ead41b49630b7ff3485034141432c849b34245ba4ef4973075623ac480237f4"
+        },
+        {
+          "path": "release-notes/a-ready-count-leaves-out-replicas-whose-host-went-silent.md",
+          "sha256": "1e3e4b55ed3de466a89dc9c3614602d676dda74e5fbf15d415c2e08879cfb265"
         },
         {
           "path": "release-notes/a-refused-codebase-deploy-points-at-the-field.md",
@@ -2963,6 +2983,10 @@
         {
           "path": "release-notes/a-teammates-deployments-can-be-read.md",
           "sha256": "5a7f3be05e8079bbf1546daa4d787de3c419d8c95e1fdb0e1107fa13897b7bc2"
+        },
+        {
+          "path": "release-notes/a-time-with-no-utc-form-is-refused.md",
+          "sha256": "0ab2ac36b3e50c5f48702ad640d9b07ff8563e8fb3fc50649d471ea139fc9b0a"
         },
         {
           "path": "release-notes/a-token-replaced-during-its-check-keeps-no-stale-reading.md",
@@ -3145,6 +3169,10 @@
           "sha256": "b791c287863b160dfde61d0c0275d2b077f04b6def3f0067a15cd22c1c8525fe"
         },
         {
+          "path": "release-notes/an-agents-picture-is-read-and-changed.md",
+          "sha256": "21cbc4392348350143949c55f3194c1a956cfe17ac4b6a65664f506fe4d5d6a1"
+        },
+        {
           "path": "release-notes/an-agents-spec-can-be-moved-from-its-file-into-musher.md",
           "sha256": "972e1df69ab0ff58982a672c840451ee156818539c20af1e1ca2d53acd904aae"
         },
@@ -3159,6 +3187,10 @@
         {
           "path": "release-notes/an-ai-model-shows-its-name-and-its-author-s.md",
           "sha256": "3d576509c5414a8a8a7ed1d5e63914a04b94bdf5a2adfe7711f39206150c96a4"
+        },
+        {
+          "path": "release-notes/an-api-key-gives-a-hosted-agent-no-more-than-its-role.md",
+          "sha256": "239415ff69ad3e3a574aa6432f1d10a50f839d831d704c773c5a748ea0175a78"
         },
         {
           "path": "release-notes/an-apps-price-leaves-out-its-setup-jobs.md",
@@ -3817,6 +3849,10 @@
           "sha256": "8866f5c6d70a0d57d3abae9b859ae276b566679c472e37b6a428373ab4dcf938"
         },
         {
+          "path": "release-notes/operators-list-every-organizations-agent-specs.md",
+          "sha256": "9a5052721a974251e8afcfabad21d7347536b8d66a131d6026b2488c4c648dbf"
+        },
+        {
           "path": "release-notes/operators-remove-teammate-records.md",
           "sha256": "210e3269df141409176419f5996ab9cf11fa4594f34269accb2c705638068575"
         },
@@ -4356,7 +4392,7 @@
         },
         {
           "path": "docs/engineering/how-to/review-assistant-conversation/+page.md",
-          "sha256": "23a5a3b7abf024a215410a16175a6ba46bb59aebac79e4b88cbb22ccd4f6fbc8"
+          "sha256": "e022ea5c8021d644775d53ddfc8d1ebe912c49ee785a76d6a84db466689abf15"
         },
         {
           "path": "docs/engineering/how-to/update-the-fleet-one-host-at-a-time/+page.md",
@@ -4566,13 +4602,13 @@
   "output": "contracts",
   "released_with": [
     {
-      "digest": "sha256:cbd35a979596780cc23633fff9e67b4d9ca22ea3c6275270811bb4e19d0eedba",
-      "location": "ghcr.io/musher-dev/platform-api:56.8.0",
+      "digest": "sha256:52336c33202f361ae03bc879f552af20983020f92d5cbb67f51a336c13e120d6",
+      "location": "ghcr.io/musher-dev/platform-api:56.13.1",
       "output": "image"
     }
   ],
   "repository": "platform-api",
   "schema_version": 1,
-  "tag": "v56.8.0",
-  "version": "56.8.0"
+  "tag": "v56.13.1",
+  "version": "56.13.1"
 }
