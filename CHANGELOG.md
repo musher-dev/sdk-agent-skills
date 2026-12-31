@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.12](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.11...v0.4.12) (2026-12-31)
+
+
+### Bug Fixes
+
+* **musher:** say compute is billed by the second ([63ae18d](https://github.com/musher-dev/sdk-agent-skills/commit/63ae18d1bd168145c55a8ca0a86769c03710dc96))
+* **skill:** say compute is billed by the second ([#69](https://github.com/musher-dev/sdk-agent-skills/issues/69)) ([63ae18d](https://github.com/musher-dev/sdk-agent-skills/commit/63ae18d1bd168145c55a8ca0a86769c03710dc96))
+
 ## [0.4.11](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.10...v0.4.11) (2026-12-31)
 
 
