@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.11](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.10...v0.4.11) (2026-12-31)
+
+
+### Bug Fixes
+
+* **skill:** find an exact schema address in versions.json ([#66](https://github.com/musher-dev/sdk-agent-skills/issues/66)) ([9d6205a](https://github.com/musher-dev/sdk-agent-skills/commit/9d6205a2b94370f7dc5fc27eff2e98550e5554b8))
+
 ## [0.4.10](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.9...v0.4.10) (2026-12-29)
 
 
