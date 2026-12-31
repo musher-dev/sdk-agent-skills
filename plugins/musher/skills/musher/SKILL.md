@@ -146,8 +146,8 @@ images and the blueprint route are in `references/deploy-own-app.md`.
 
 ## Billing facts to state plainly
 
-- Compute is billed per hour, starting when the deployment first reaches `ACTIVE`. A deploy that is refused, or that
-  fails before it first runs, is never billed.
+- Compute is billed by the second at an hourly rate, starting when the deployment first reaches `ACTIVE` and stopping
+  when it is suspended or deleted. A deploy that is refused, or that fails before it first runs, is never billed.
 - Storage is billed while a volume exists, even when the deployment is suspended.
 - The cost estimate covers compute only. Storage, egress and inference are billed separately.
 
