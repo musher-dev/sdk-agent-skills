@@ -31,9 +31,9 @@ app's name, which can be anything.
 
 ## Who does what
 
-The steps below name actions of Musher's MCP server, `https://mcp.musher.dev`, as `tool(action=name)`. `describe_action`
-answers any action's parameters. If the session has no Musher tools, tell the user how to [connect their
-agent](https://docs.musher.dev/agents) and wait: they sign in, you never do. They can also do every step in Musher's
+The steps below name actions of Musher's MCP server, `https://mcp.musher.dev/v1`, as `tool(action=name)`.
+`describe_action` answers any action's parameters. If the session has no Musher tools, tell the user how to [connect
+their agent](https://docs.musher.dev/agents) and wait: they sign in, you never do. They can also do every step in Musher's
 Console, as [Compose and deploy a blueprint](https://docs.musher.dev/deployments/define/compose-a-blueprint) shows.
 
 | You | The user |

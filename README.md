@@ -71,7 +71,7 @@ online" or "deploy this container on Musher". The agent then:
 - waits until the app is healthy, then hands you its HTTPS URL;
 - reads logs and status when something goes wrong.
 
-The plugin also adds Musher's MCP server (`https://mcp.musher.dev`). It carries no key: run `/mcp` in Claude Code,
+The plugin also adds Musher's MCP server (`https://mcp.musher.dev/v1`). It carries no key: run `/mcp` in Claude Code,
 choose the plugin's `musher` server and sign in through your browser. Claude Code names a plugin's tools with the
 plugin and server names in front, such as `mcp__plugin_musher_musher__read_deployments`.
 
@@ -97,7 +97,7 @@ balance of $0, so add funds first (below).
 ### What you need
 
 - **A Musher account.** Sign up at [musher.dev](https://musher.dev).
-- **Musher's MCP server, or an API key.** With the server (`https://mcp.musher.dev`) connected, the agent signs in
+- **Musher's MCP server, or an API key.** With the server (`https://mcp.musher.dev/v1`) connected, the agent signs in
   through your browser and needs no key; [docs.musher.dev/agents](https://docs.musher.dev/agents) has the steps for
   each agent. The API and the CLI routes need an API key, set as `MUSHER_API_KEY` in the agent's environment.
   An Owner or Admin creates one at [console.musher.dev](https://console.musher.dev), under **Settings → API keys**,
