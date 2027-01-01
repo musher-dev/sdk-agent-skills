@@ -22,12 +22,12 @@ On an older Claude Code, run `/plugin marketplace add musher-dev/sdk-agent-skill
 - `skills/musher/`: the `musher` Agent Skill: instructions, references, and one standard-library script,
   `scripts/codebase_upload.py`, that the agent may run to upload a local folder to a Musher codebase. Nothing runs
   unless the agent runs it.
-- `.mcp.json`: Musher's remote MCP server, `https://mcp.musher.dev`, over Streamable HTTP.
+- `.mcp.json`: Musher's remote MCP server, `https://mcp.musher.dev/v1`, over Streamable HTTP.
 - `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json`: the manifests for Claude Code and Cursor.
 
 ## What it sends, and where
 
-- **Musher's MCP server.** It carries no key. You sign in to `https://mcp.musher.dev` through your browser with OAuth
+- **Musher's MCP server.** It carries no key. You sign in to `https://mcp.musher.dev/v1` through your browser with OAuth
   (in Claude Code, run `/mcp`). You choose the organization and role it works under. Each tool call goes to Musher
   and acts as you, in that organization.
 - **Without the MCP server,** the skill tells the agent to call the Musher API (`https://api.musher.dev`) or the

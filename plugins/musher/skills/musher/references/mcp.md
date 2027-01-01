@@ -35,11 +35,12 @@ prefix: Claude Code shows `mcp__musher__read_deployments` for a server added as 
 Never connect it yourself: don't edit the client's configuration, and don't sign in for the person. When the session
 has no Musher tools and no `MUSHER_API_KEY`, tell the user:
 
-- The server is `https://mcp.musher.dev`, a remote MCP server over Streamable HTTP.
+- The server is `https://mcp.musher.dev/v1`, a remote MCP server over Streamable HTTP.
+  `https://mcp.musher.dev`, with no version, is the same server: a client connected there has nothing to change.
 - Their client signs in with OAuth in the browser, and they choose the organization and the role it works under. No
   key goes in the client's configuration.
 - The steps for each client are at https://docs.musher.dev/agents. In Claude Code it is
-  `claude mcp add --transport http musher https://mcp.musher.dev`, then `/mcp` to sign in. Installing this skill's
+  `claude mcp add --transport http musher https://mcp.musher.dev/v1`, then `/mcp` to sign in. Installing this skill's
   Claude Code plugin adds the same server; the user still signs in with `/mcp`.
 - Their organization's client access policy has to admit the client.
 

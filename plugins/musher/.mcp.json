@@ -2,7 +2,7 @@
   "mcpServers": {
     "musher": {
       "type": "http",
-      "url": "https://mcp.musher.dev"
+      "url": "https://mcp.musher.dev/v1"
     }
   }
 }
