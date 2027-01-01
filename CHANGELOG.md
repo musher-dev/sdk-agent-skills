@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.13](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.12...v0.4.13) (2027-01-01)
+
+
+### Bug Fixes
+
+* **skill:** connect to the MCP server at its versioned address ([#73](https://github.com/musher-dev/sdk-agent-skills/issues/73)) ([3fd201e](https://github.com/musher-dev/sdk-agent-skills/commit/3fd201e7278aa3bb398bd91aed10e9bf37607d7a))
+
 ## [0.4.12](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.11...v0.4.12) (2026-12-31)
 
 
