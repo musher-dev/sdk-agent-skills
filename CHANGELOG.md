@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.14](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.13...v0.4.14) (2027-01-02)
+
+
+### Bug Fixes
+
+* **skill:** follow the Console's new Settings pages ([#75](https://github.com/musher-dev/sdk-agent-skills/issues/75)) ([84bfae7](https://github.com/musher-dev/sdk-agent-skills/commit/84bfae7da8efb216c9bad39007baca63481b5802))
+
 ## [0.4.13](https://github.com/musher-dev/sdk-agent-skills/compare/v0.4.12...v0.4.13) (2027-01-01)
 
 
