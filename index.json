@@ -1,0 +1,22 @@
+[
+  {
+    "repository": "platform-api",
+    "output": "contracts",
+    "pinned": "56.13.1",
+    "latest": "59.7.0",
+    "latestInMajor": "56.13.1",
+    "state": "behind-major",
+    "label": "platform-api contracts",
+    "badge": "platform-api-contracts.svg"
+  },
+  {
+    "repository": "engineering-conventions",
+    "output": null,
+    "pinned": "0.10.0",
+    "latest": "0.11.11",
+    "latestInMajor": "0.10.1",
+    "state": "behind-major",
+    "label": "engineering-conventions",
+    "badge": "engineering-conventions.svg"
+  }
+]
