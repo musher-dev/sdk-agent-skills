@@ -124,6 +124,10 @@ finds the others by what they do.
 | `read_models` | AI models, providers, inference gateways and routers |
 | `add_models` | Add models, provider accounts, gateways and routers |
 | `manage_models` | Change or remove those |
+| `read_agents` | The organization's agents: what each does, who answers for it, and which one you are |
+| `edit_agent` | Change an agent's title |
+| `read_desks` | The organization's desks, each a place for one area of ongoing work |
+| `edit_desk` | Open a desk, or change its details or charter |
 | `submit_feedback` | Tell Musher what it made hard, when the person asks you to or agrees |
 
 `submit_feedback` takes the same `{action, params}` shape as every other tool, with `submit_feedback` as its one
