@@ -1,7 +1,7 @@
 # The CI collector's image: ci_collector.py, test_logs.py, schema.sql and the one library they need.
 # Part of the ci-dashboard Agent Skill (https://github.com/musher-dev/sdk-agent-skills, MIT).
 # It holds no secret: the token and the database's address are environment variables where it runs.
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 RUN pip install --no-cache-dir "psycopg[binary]==3.3.10"
 
